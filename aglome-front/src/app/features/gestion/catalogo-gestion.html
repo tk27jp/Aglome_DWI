@@ -145,14 +145,14 @@
             <form class="form-var" [formGroup]="formVar" (ngSubmit)="guardarVariante()" novalidate>
               <h4>{{ va.id ? 'Editar opción' : 'Nueva opción' }}</h4>
               <div class="g-fila2">
-                <div class="g-campo"><label for="v-sku">Código (SKU)</label><input id="v-sku" formControlName="sku" [class.invalido]="mensaje(formVar.controls.sku)" placeholder="MELM-AZM-18MM" />@if (mensaje(formVar.controls.sku); as m) { <p class="error-campo">{{ m }}</p> }</div>
+                <div class="g-campo"><label for="v-sku">Código (SKU) <small>· se genera solo</small></label><input id="v-sku" formControlName="sku" [class.invalido]="mensaje(formVar.controls.sku)" placeholder="Déjalo vacío y se crea solo" />@if (mensaje(formVar.controls.sku); as m) { <p class="error-campo">{{ m }}</p> }</div>
                 <div class="g-campo"><label for="v-precio">Precio (S/)</label><input id="v-precio" type="number" min="0" step="0.10" formControlName="precioVenta" [class.invalido]="mensaje(formVar.controls.precioVenta)" />@if (mensaje(formVar.controls.precioVenta); as m) { <p class="error-campo">{{ m }}</p> }</div>
               </div>
               <div class="g-fila2">
                 <div class="g-campo">
                   <label for="v-stock">Stock</label>
                   <input id="v-stock" type="number" min="0" step="1" formControlName="stock" [readonly]="!!va.id" />
-                  @if (va.id) { <p class="ayuda">Para cambiarlo usa Inventario, así queda el historial.</p> }
+                  @if (va.id) { <p class="ayuda">Para cambiarlo usa Inventario, así queda el historial.</p> } @else { <p class="ayuda">Stock inicial automático (20). Puedes cambiarlo; después se ajusta solo con las compras y desde Inventario.</p> }
                 </div>
                 <div class="g-campo"><label for="v-img">Imagen de esta opción (enlace)</label><input id="v-img" formControlName="imagenUrl" placeholder="Opcional" /></div>
               </div>

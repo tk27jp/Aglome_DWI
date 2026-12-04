@@ -6,6 +6,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.access.AccessDeniedException;
+import pe.edu.utp.aglome_tienda.dto.PagarPedidoRequest;
 import pe.edu.utp.aglome_tienda.dto.PedidoDTO;
 import pe.edu.utp.aglome_tienda.exception.ConflictoException;
 import pe.edu.utp.aglome_tienda.exception.RecursoNoEncontradoException;
@@ -21,6 +22,8 @@ import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -36,6 +39,9 @@ class PedidoServiceTest {
     @Mock private UsuarioRepository usuarioRepository;
     @Mock private CarritoService carritoService;
     @Mock private MovimientoStockService movimientoStockService;
+    @Mock private PedidoEventoRepository pedidoEventoRepository;
+    @Mock private NotificacionService notificaciones;
+    @Mock private CorreoService correos;
 
     @InjectMocks
     private PedidoService pedidoService;
@@ -468,5 +474,113 @@ class PedidoServiceTest {
 
         verify(movimientoStockService).registrar(eq(variante), eq(TipoMovimiento.CANCELACION),
                 eq(3), eq(7), anyString(), eq(pedido.getId()));
+    }
+
+        @Test
+    void costoEnvio_segunTipoDeEntrega() {
+        assertEquals(0, BigDecimal.ZERO.compareTo(PedidoService.costoEnvio(TipoEntrega.RECOJO)));
+        assertEquals(0, BigDecimal.ZERO.compareTo(PedidoService.costoEnvio(TipoEntrega.AGENCIA)));
+        assertEquals(0, new BigDecimal("10.00").compareTo(PedidoService.costoEnvio(TipoEntrega.DOMICILIO)));
+        assertEquals(0, new BigDecimal("10.00").compareTo(PedidoService.costoEnvio(TipoEntrega.CONTRAENTREGA)));
+    }
+
+        @Test
+    void cambiarEstado_conPedidoEnPausa_debeLanzarConflicto() {
+        Pedido pedido = crearPedido(crearUsuario(1L), EstadoPedido.CONFIRMADO);
+        pedido.setEnPausa(true);
+        when(pedidoRepository.findById(pedido.getId())).thenReturn(Optional.of(pedido));
+
+        assertThrows(ConflictoException.class,
+                () -> pedidoService.cambiarEstado(pedido.getId(), EstadoPedido.EN_PREPARACION));
+    }
+
+    @Test
+    void eliminar_pedidoNoCancelado_debeLanzarConflicto() {
+        Pedido pedido = crearPedido(crearUsuario(1L), EstadoPedido.CONFIRMADO);
+        when(pedidoRepository.findById(pedido.getId())).thenReturn(Optional.of(pedido));
+
+        assertThrows(ConflictoException.class, () -> pedidoService.eliminar(pedido.getId()));
+        verify(pedidoRepository, never()).delete(any(Pedido.class));
+    }
+
+    @Test
+    void eliminar_pedidoCancelado_borraDetalleHistorialYPedido() {
+        Pedido pedido = crearPedido(crearUsuario(1L), EstadoPedido.CANCELADO);
+        when(pedidoRepository.findById(pedido.getId())).thenReturn(Optional.of(pedido));
+
+        pedidoService.eliminar(pedido.getId());
+
+        verify(detallePedidoRepository).deleteByPedidoId(pedido.getId());
+        verify(pedidoEventoRepository).deleteByPedidoId(pedido.getId());
+        verify(pedidoRepository).delete(pedido);
+    }
+
+        @Test
+    void programarEntrega_conFechaPasada_debeLanzarReglaNegocio() {
+        Pedido pedido = crearPedido(crearUsuario(1L), EstadoPedido.CONFIRMADO);
+        pedido.setTipoEntrega(TipoEntrega.DOMICILIO);
+        when(pedidoRepository.findById(pedido.getId())).thenReturn(Optional.of(pedido));
+
+        assertThrows(ReglaNegocioException.class, () -> pedidoService.programarEntrega(
+                pedido.getId(), java.time.LocalDate.now().minusDays(1), "Percance", "admin@aglome.pe"));
+    }
+
+    @Test
+    void programarEntrega_guardaFechaYMotivo() {
+        Pedido pedido = crearPedido(crearUsuario(1L), EstadoPedido.CONFIRMADO);
+        pedido.setTipoEntrega(TipoEntrega.AGENCIA);
+        java.time.LocalDate nueva = java.time.LocalDate.now().plusDays(3);
+        when(pedidoRepository.findById(pedido.getId())).thenReturn(Optional.of(pedido));
+        when(pedidoRepository.save(any(Pedido.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        pedidoService.programarEntrega(pedido.getId(), nueva, "La agencia no recibió el envío", "admin@aglome.pe");
+
+        assertEquals(nueva, pedido.getFechaProgramada());
+        assertEquals("La agencia no recibió el envío", pedido.getMotivoReprogramacion());
+    }
+
+    @Test
+    void pagarPedido_conTarjeta_debeMarcarPagadoYEnviarComprobante() {
+        Usuario u = crearUsuario(1L);
+        Pedido p = crearPedido(u, EstadoPedido.CONFIRMADO);
+        p.setPagoPendiente(true);
+        p.setFechaLimitePago(LocalDateTime.now().plusHours(1));
+        when(usuarioRepository.findByEmail(EMAIL)).thenReturn(Optional.of(u));
+        when(pedidoRepository.findById(p.getId())).thenReturn(Optional.of(p));
+        when(pedidoRepository.save(any(Pedido.class))).thenAnswer(i -> i.getArgument(0));
+        PagarPedidoRequest r = new PagarPedidoRequest();
+        r.setMetodoPago(MetodoPago.TARJETA);
+
+        pedidoService.pagarPedido(EMAIL, p.getId(), r);
+
+        assertEquals(EstadoPago.PAGADO, p.getEstadoPago());
+        assertFalse(p.getPagoPendiente());
+        verify(correos).comprobante(any(), eq(EMAIL));
+    }
+
+    @Test
+    void pagarPedido_sinPagoPendiente_debeFallar() {
+        Usuario u = crearUsuario(1L);
+        Pedido p = crearPedido(u, EstadoPedido.CONFIRMADO);
+        when(usuarioRepository.findByEmail(EMAIL)).thenReturn(Optional.of(u));
+        when(pedidoRepository.findById(p.getId())).thenReturn(Optional.of(p));
+        PagarPedidoRequest r = new PagarPedidoRequest();
+        r.setMetodoPago(MetodoPago.TARJETA);
+
+        assertThrows(ConflictoException.class, () -> pedidoService.pagarPedido(EMAIL, p.getId(), r));
+    }
+
+    @Test
+    void cancelarPagosVencidos_debeCancelarYLimpiarElPagoPendiente() {
+        Pedido p = crearPedido(crearUsuario(1L), EstadoPedido.CONFIRMADO);
+        p.setPagoPendiente(true);
+        p.setFechaLimitePago(LocalDateTime.now().minusHours(1));
+        when(pedidoRepository.findByPagoPendienteTrueAndFechaLimitePagoBeforeAndEstadoNot(any(), eq(EstadoPedido.CANCELADO)))
+                .thenReturn(List.of(p));
+        when(pedidoRepository.save(any(Pedido.class))).thenAnswer(i -> i.getArgument(0));
+
+        assertEquals(1, pedidoService.cancelarPagosVencidos());
+        assertEquals(EstadoPedido.CANCELADO, p.getEstado());
+        assertFalse(p.getPagoPendiente());
     }
 }

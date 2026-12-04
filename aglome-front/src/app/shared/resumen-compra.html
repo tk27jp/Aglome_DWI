@@ -1,0 +1,24 @@
+<aside class="resumen" aria-label="Resumen de tu compra">
+  <h2>Tu compra</h2>
+  <ul class="items">
+    @for (i of carrito.carrito()?.items ?? []; track i.id) {
+      <li>
+        <span class="nombre">{{ i.productoNombre }}<small>{{ i.cantidad }} {{ i.cantidad === 1 ? 'unidad' : 'unidades' }} × {{ i.precioUnitario | currency: 'PEN' : 'S/ ' }}</small></span>
+        <span class="sub">{{ i.subtotal | currency: 'PEN' : 'S/ ' }}</span>
+      </li>
+    }
+  </ul>
+    <div class="fila"><span>Productos</span><span>{{ carrito.total() | currency: 'PEN' : 'S/ ' }}</span></div>
+    <div class="fila"><span>Envío</span><span>{{ textoEnvio() }}</span></div>
+    <div class="total"><span>Total</span><strong>{{ checkout.totalFinal() | currency: 'PEN' : 'S/ ' }}</strong></div>
+
+  @if (detalle()) {
+    @if (checkout.entrega(); as e) {
+      <div class="bloque">
+        <div class="cab"><strong>Entrega</strong><a routerLink="/pedido/entrega">Cambiar</a></div>
+        <p>{{ tituloEntrega(e.tipoEntrega) }}<br /><small>{{ destino() }}</small></p>
+      </div>
+    }
+  }
+  <ng-content />
+</aside>

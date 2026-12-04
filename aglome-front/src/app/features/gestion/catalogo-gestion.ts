@@ -14,6 +14,9 @@ import { PanelLateral } from './panel-lateral';
 
 const POR_PAGINA = 10;
 // "Precio anterior" convierte la opción en oferta: se muestra tachado y con su % de descuento.
+/** Stock con el que nace una opción nueva si no se escribe otro: lo pone el sistema, y después se ajusta desde Inventario. */
+const STOCK_INICIAL = 20;
+
 const ATRIBUTOS_COMUNES = ['Color', 'Medida', 'Espesor', 'Precio anterior'];
 
 interface Atributo {
@@ -99,7 +102,7 @@ export class CatalogoGestion {
   protected readonly atributos = signal<Atributo[]>([]);
   protected readonly guardandoVariante = signal(false);
   protected readonly formVar = this.fb.group({
-    sku: ['', [Validators.required, Validators.maxLength(60)]],
+    sku: ['', [Validators.maxLength(60)]], // vacío = se genera solo al guardar
     precioVenta: [0, [Validators.required, Validators.min(0)]],
     stock: [0, [Validators.required, Validators.min(0)]],
     imagenUrl: ['', [Validators.maxLength(500)]],
@@ -269,7 +272,7 @@ export class CatalogoGestion {
   // ── Opciones (variantes)
   protected abrirVariante(v: Variante | null): void {
     this.varianteAbierta.set({ id: v?.id ?? null });
-    this.formVar.reset({ sku: v?.sku ?? '', precioVenta: v?.precioVenta ?? 0, stock: v?.stock ?? 0, imagenUrl: v?.imagenUrl ?? '' });
+    this.formVar.reset({ sku: v?.sku ?? '', precioVenta: v?.precioVenta ?? 0, stock: v ? v.stock : STOCK_INICIAL, imagenUrl: v?.imagenUrl ?? '' });
     const atributos = v ? Object.entries(v.atributos).map(([clave, valor]) => ({ clave, valor })) : [{ clave: 'Color', valor: '' }, { clave: 'Medida', valor: '' }];
     this.atributos.set(atributos);
   }
@@ -295,7 +298,8 @@ export class CatalogoGestion {
     const v = this.formVar.getRawValue();
     const atributos: Record<string, string> = {};
     for (const a of this.atributos()) if (a.clave.trim() && a.valor.trim()) atributos[a.clave.trim()] = a.valor.trim();
-    const cuerpo: VarianteRequest = { productoBaseId: producto.id, sku: v.sku.trim(), precioVenta: Number(v.precioVenta), stock: Number(v.stock), imagenUrl: v.imagenUrl.trim() || null, atributos };
+    const sku = v.sku.trim() || this.generarSku(producto.nombre, atributos);
+    const cuerpo: VarianteRequest = { productoBaseId: producto.id, sku, precioVenta: Number(v.precioVenta), stock: Number(v.stock), imagenUrl: v.imagenUrl.trim() || null, atributos };
     this.guardandoVariante.set(true);
     const peticion = abierta.id ? this.servicio.actualizarVariante(abierta.id, cuerpo) : this.servicio.crearVariante(cuerpo);
     peticion.subscribe({
@@ -313,6 +317,15 @@ export class CatalogoGestion {
         if (!aplicarErroresDelServidor(e, { sku: this.formVar.controls.sku, precioVenta: this.formVar.controls.precioVenta, stock: this.formVar.controls.stock })) this.avisos.mostrar(e.mensaje);
       },
     });
+  }
+
+  /** Código automático: iniciales del producto + características + un número corto para que no se repita. */
+  private generarSku(nombre: string, atributos: Record<string, string>): string {
+    const limpio = (s: string, max: number) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9]+/g, '').slice(0, max);
+    const iniciales = nombre.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => limpio(p, 3)).filter(Boolean).join('-') || 'PROD';
+    const partes = Object.values(atributos).map((x) => limpio(x, 8)).filter(Boolean);
+    const unico = String(Date.now()).slice(-4);
+    return [iniciales, ...partes, unico].join('-').slice(0, 60);
   }
 
   protected eliminarVariante(v: Variante): void {

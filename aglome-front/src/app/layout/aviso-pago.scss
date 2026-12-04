@@ -1,0 +1,6 @@
+@use 'variables' as v;
+
+.aviso-pago { background: #fff3d6; border-bottom: 1px solid #f0c36d; color: #6b4200; }
+.fila { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; padding-block: 0.6rem; }
+.texto { min-width: 0; }
+.btn { padding: 0.45rem 1.1rem; }

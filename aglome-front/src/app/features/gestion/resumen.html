@@ -22,7 +22,7 @@
       <a class="por-atender" routerLink="../pedidos">
         <span class="punto" aria-hidden="true"></span>
         <strong>{{ porAtender() }} {{ porAtender() === 1 ? 'pedido espera' : 'pedidos esperan' }} tu atención</strong>
-        <span>Confirmados o en preparación · Ir a pedidos →</span>
+          <span>Confirmados o en preparación{{ pagosPorVerificar() ? ' · ' + pagosPorVerificar() + (pagosPorVerificar() === 1 ? ' pago por verificar' : ' pagos por verificar') : '' }} · Ir a pedidos →</span>
       </a>
     }
 

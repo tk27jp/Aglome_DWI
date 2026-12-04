@@ -1,6 +1,9 @@
 package pe.edu.utp.aglome_tienda.controller;
 
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import pe.edu.utp.aglome_tienda.dto.ConfirmarPedidoRequest;
+import pe.edu.utp.aglome_tienda.dto.PagarPedidoRequest;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
@@ -20,8 +23,12 @@ public class PedidoController {
 
     // POST /api/pedidos/confirmar → convierte el carrito actual en un pedido
     @PostMapping("/confirmar")
-    public ResponseEntity<?> confirmarCompra(Authentication authentication) {
-        return ResponseEntity.ok(pedidoService.confirmarCompra(authentication.getName()));
+    public ResponseEntity<?> confirmarCompra(Authentication authentication,
+                                             @Valid @RequestBody(required = false) ConfirmarPedidoRequest entrega) {
+        if (entrega == null) {
+            return ResponseEntity.ok(pedidoService.confirmarCompra(authentication.getName()));
+        }
+        return ResponseEntity.ok(pedidoService.confirmarCompra(authentication.getName(), entrega));
     }
 
     // GET /api/pedidos → ver mi historial de compras
@@ -40,6 +47,13 @@ public class PedidoController {
     @GetMapping("/{id}")
     public ResponseEntity<?> obtener(Authentication authentication, @PathVariable UUID id) {
         return ResponseEntity.ok(pedidoService.obtenerPorId(authentication.getName(), id));
+    }
+
+    // POST /api/pedidos/{id}/pagar → pago un pedido que dejé pendiente de pago
+    @PostMapping("/{id}/pagar")
+    public ResponseEntity<?> pagar(Authentication authentication, @PathVariable UUID id,
+                                   @Valid @RequestBody PagarPedidoRequest pago) {
+        return ResponseEntity.ok(pedidoService.pagarPedido(authentication.getName(), id, pago));
     }
 
     // POST /api/pedidos/{id}/cancelar → cancelo mi pedido (solo si aún no está en preparación)

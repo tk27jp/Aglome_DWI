@@ -1,15 +1,17 @@
 <div class="contenedor pagina">
   <h1>Mi cuenta</h1>
 
-  <div class="rejilla">
-    <section class="tarjeta">
-      <h2>Mis datos</h2>
+  <div class="rejilla" [class.sin-entrega]="perfil() && perfil()!.rol !== 'CLIENTE'">
+    <section class="tarjeta perfil">
       @if (perfil(); as p) {
-        <dl>
-          <dt>Nombre</dt><dd>{{ p.nombre }}</dd>
-          <dt>Correo</dt><dd>{{ p.email }}</dd>
-          <dt>Tipo de cuenta</dt><dd><span class="rol">{{ etiquetaRol(p.rol) }}</span></dd>
-        </dl>
+        <div class="perfil-cabecera">
+          <span class="avatar" aria-hidden="true">{{ iniciales(p.nombre) }}</span>
+          <div>
+            <h2>{{ p.nombre }}</h2>
+            <p class="correo">{{ p.email }}</p>
+            <span class="rol">{{ etiquetaRol(p.rol) }}</span>
+          </div>
+        </div>
         <a routerLink="/mis-pedidos" class="btn secundario">Ver mis pedidos</a>
       } @else if (errorPerfil(); as e) {
         <div class="aviso error" role="alert">{{ e }}</div>
@@ -17,6 +19,75 @@
         <div class="esqueleto" aria-busy="true"></div>
       }
     </section>
+
+    @if (!perfil() || perfil()!.rol === 'CLIENTE') {
+    <section class="tarjeta ancha">
+      <h2>Mis datos de entrega</h2>
+      <p class="ayuda">Los usaremos para rellenar tu compra y que no tengas que escribirlos cada vez.</p>
+      <form [formGroup]="datos" (ngSubmit)="guardarDatos()" novalidate>
+        <fieldset class="grupo">
+          <legend>¿Quién recibe?</legend>
+          <div class="cuadricula">
+            <div class="campo">
+              <label for="d-nombre">Nombre de quien recibe</label>
+              <input id="d-nombre" type="text" formControlName="receptorNombre" maxlength="120" autocomplete="name" />
+            </div>
+            <div class="campo">
+              <label for="d-tel">Teléfono de contacto</label>
+              <input id="d-tel" type="tel" inputmode="tel" formControlName="telefonoContacto" maxlength="20" placeholder="9XX XXX XXX" autocomplete="tel" [class.invalido]="datos.controls.telefonoContacto.touched && datos.controls.telefonoContacto.invalid" />
+              @if (datos.controls.telefonoContacto.touched && datos.controls.telefonoContacto.invalid) { <p class="error-campo">El teléfono debe tener al menos 9 dígitos.</p> }
+            </div>
+            <div class="campo">
+              <label for="d-dni">DNI</label>
+              <input id="d-dni" type="text" inputmode="numeric" formControlName="receptorDocumento" maxlength="8" [class.invalido]="datos.controls.receptorDocumento.touched && datos.controls.receptorDocumento.invalid" />
+              @if (datos.controls.receptorDocumento.touched && datos.controls.receptorDocumento.invalid) { <p class="error-campo">El DNI debe tener 8 dígitos.</p> }
+            </div>
+          </div>
+        </fieldset>
+
+        <fieldset class="grupo">
+          <legend>¿Dónde lo entregamos?</legend>
+          <div class="cuadricula">
+            <div class="campo">
+              <label for="d-dep">Departamento</label>
+              <select id="d-dep" formControlName="departamentoEntrega"><option value="">Elige un departamento…</option>@for (d of departamentos; track d) { <option [value]="d">{{ d }}</option> }</select>
+            </div>
+            <div class="campo">
+              <label for="d-pro">Provincia</label>
+              <select id="d-pro" formControlName="provinciaEntrega">
+                <option value="">{{ datos.controls.departamentoEntrega.value ? 'Elige una provincia…' : 'Primero elige el departamento' }}</option>
+                @for (p of ubigeo.provincias(); track p) { <option [value]="p">{{ p }}</option> }
+              </select>
+            </div>
+            <div class="campo">
+              <label for="d-dis">Distrito</label>
+              @if (ubigeo.distritos().length) {
+                <select id="d-dis" formControlName="distritoEntrega">
+                  <option value="">Elige un distrito…</option>
+                  @for (d of ubigeo.distritos(); track d) { <option [value]="d">{{ d }}</option> }
+                </select>
+              } @else {
+                <input id="d-dis" type="text" formControlName="distritoEntrega" maxlength="80" [placeholder]="datos.controls.provinciaEntrega.value ? 'Escribe tu distrito' : 'Primero elige la provincia'" />
+              }
+            </div>
+            <div class="campo ancho">
+              <label for="d-dir">Dirección</label>
+              <input id="d-dir" type="text" formControlName="direccionEntrega" maxlength="200" placeholder="Av. / Jr. / Mz. y Lt." autocomplete="street-address" />
+            </div>
+            <div class="campo ancho">
+              <label for="d-ref">Referencia</label>
+              <input id="d-ref" type="text" formControlName="referenciaEntrega" maxlength="200" placeholder="Frente a…, portón verde" />
+            </div>
+          </div>
+        </fieldset>
+
+        <div class="acciones">
+          <button type="submit" class="btn">Guardar datos</button>
+          @if (datosGuardados()) { <button type="button" class="btn secundario" (click)="olvidarDatos()">Borrar datos guardados</button> }
+        </div>
+      </form>
+    </section>
+    }
 
     <section class="tarjeta">
       <h2>Cambiar contraseña</h2>

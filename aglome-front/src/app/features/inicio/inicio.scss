@@ -225,3 +225,4 @@
 .ofertas { background: v.$color-madera-claro; }
 .rejilla-ofertas { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.25rem; @include v.tablet { grid-template-columns: repeat(2, minmax(0, 1fr)); } @include v.movil { grid-template-columns: 1fr; } }
 .sede-datos .tel { margin: 0; font-weight: 600; a { color: v.$color-primario; text-decoration: none; &:hover { text-decoration: underline; } } }
+.sede-datos .distrito { display: inline-block; margin-left: 0.35rem; padding: 0.1rem 0.6rem; background: v.$color-primario-claro; color: v.$color-primario-oscuro; border-radius: 999px; font-size: 0.8rem; font-weight: 700; white-space: nowrap; }

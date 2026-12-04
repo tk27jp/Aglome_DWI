@@ -125,6 +125,54 @@ export interface DetallePedido {
 
 export type EstadoPedido = 'PENDIENTE' | 'CONFIRMADO' | 'EN_PREPARACION' | 'ENVIADO' | 'ENTREGADO' | 'CANCELADO';
 
+export type TipoEntrega = 'RECOJO' | 'CONTRAENTREGA' | 'DOMICILIO' | 'AGENCIA';
+
+/** Cómo y a dónde se entrega un pedido, más lo que la tienda registra al despachar. */
+export interface EntregaPedido {
+  tipo: TipoEntrega;
+  /** Fecha acordada de envío o entrega (AAAA-MM-DD). */
+  fechaProgramada?: string | null;
+  /** Por qué se movió la fecha cuando hubo un percance. */
+  motivoReprogramacion?: string | null;
+  telefonoContacto: string | null;
+  receptorNombre: string | null;
+  receptorDocumento: string | null;
+  sedeRecojo: string | null;
+  direccionEntrega: string | null;
+  referenciaEntrega: string | null;
+  departamentoEntrega: string | null;
+  provinciaEntrega: string | null;
+  distritoEntrega: string | null;
+  agencia: string | null;
+  agenciaSucursal: string | null;
+  notaCliente: string | null;
+  motorizado: string | null;
+  motorizadoTelefono: string | null;
+  guiaSeguimiento: string | null;
+  entregadoA: string | null;
+  fechaEnvio: string | null;
+  fechaEntrega: string | null;
+}
+
+/** PENDIENTE: el cliente reservó el pedido y paga después. */
+export type MetodoPago = 'TARJETA' | 'YAPE' | 'PLIN' | 'EFECTIVO' | 'PENDIENTE';
+export type EstadoPago = 'POR_VERIFICAR' | 'PENDIENTE_COBRO' | 'PAGADO' | 'PENDIENTE_PAGO';
+
+export interface PagoPedido {
+  metodo: MetodoPago;
+  estado: EstadoPago | null;
+  /** N.º de operación (Yape/Plin) o tarjeta enmascarada. */
+  referencia: string | null;
+  fechaPago: string | null;
+}
+
+export interface EventoPedido {
+  estado: EstadoPedido;
+  fecha: string;
+  detalle: string | null;
+  responsable: string | null;
+}
+
 export interface Pedido {
   id: string;
   fecha: string;
@@ -132,6 +180,51 @@ export interface Pedido {
   total: number;
   detalles: DetallePedido[];
   siguientesEstados: EstadoPedido[];
+  clienteNombre?: string | null;
+  clienteEmail?: string | null;
+  /** null en pedidos hechos antes de existir los tipos de entrega. */
+  entrega?: EntregaPedido | null;
+  historial?: EventoPedido[];
+  pago?: PagoPedido | null;
+  /** Costo de envío cuando el back lo informe; si falta, el comprobante lo deduce (total − productos). */
+  costoEnvio?: number | null;
+    /** La tienda detuvo el proceso del pedido; no avanza hasta reanudarlo. */
+  enPausa?: boolean;
+  motivoPausa?: string | null;
+  /** El cliente aún no pagó (eligió «pagar después»). */
+  pagoPendiente?: boolean;
+  /** Hasta cuándo puede pagar; vencido, el pedido se cancela solo. */
+  fechaLimitePago?: string | null;
+}
+
+/** Lo que el cliente indica al confirmar la compra. */
+export interface DatosEntrega {
+  tipoEntrega: TipoEntrega;
+  telefonoContacto: string;
+  receptorNombre?: string;
+  receptorDocumento?: string;
+  sedeRecojo?: string;
+  direccionEntrega?: string;
+  referenciaEntrega?: string;
+  departamentoEntrega?: string;
+  provinciaEntrega?: string;
+  distritoEntrega?: string;
+  agencia?: string;
+  agenciaSucursal?: string;
+  notaCliente?: string;
+  metodoPago?: MetodoPago;
+  referenciaPago?: string;
+  /** Crea el pedido sin pagar; el cliente paga después. */
+  pagarDespues?: boolean;
+}
+
+/** Lo que la tienda registra al enviar o entregar. */
+export interface DatosDespacho {
+  motorizado?: string;
+  motorizadoTelefono?: string;
+  guiaSeguimiento?: string;
+  receptorNombre?: string;
+  nota?: string;
 }
 
 export interface CategoriaArbol {
@@ -237,4 +330,39 @@ export interface CrearUsuarioRequest {
 export interface VentaCategoria {
   categoria: string;
   unidades: number;
+}
+
+
+/** Datos de entrega que la tienda puede corregir en un pedido que aún no terminó. */
+export interface EdicionEntrega {
+  telefonoContacto?: string;
+  receptorNombre?: string;
+  receptorDocumento?: string;
+  sedeRecojo?: string;
+  direccionEntrega?: string;
+  referenciaEntrega?: string;
+  distritoEntrega?: string;
+  provinciaEntrega?: string;
+  departamentoEntrega?: string;
+  agencia?: string;
+  agenciaSucursal?: string;
+  notaCliente?: string;
+}
+
+
+/** Lo que el cliente envía al pagar un pedido que había dejado pendiente. */
+export interface PagoPedidoRequest {
+  metodoPago: MetodoPago;
+  referenciaPago?: string;
+}
+
+/** Aviso dentro de la web (la campana). */
+export interface AvisoWeb {
+  id: number;
+  tipo: string;
+  titulo: string;
+  mensaje: string;
+  enlace: string | null;
+  leida: boolean;
+  fecha: string;
 }

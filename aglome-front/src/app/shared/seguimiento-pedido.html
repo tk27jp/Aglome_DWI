@@ -1,0 +1,71 @@
+@let p = pedido();
+@let e = p.entrega;
+
+@if (p.estado === 'CANCELADO') {
+  <p class="cancelado">Este pedido fue cancelado y el stock volvió al inventario.</p>
+} @else {
+  <ol class="avance" aria-label="Avance del pedido">
+    @for (s of pasos(); track s.estado; let i = $index) {
+      <li [class.hecho]="i <= actual()" [class.actual]="i === actual()">
+        <span class="punto"></span>
+        <span class="texto">{{ s.texto }}</span>
+        @if (s.fecha) { <small>{{ s.fecha | date: 'dd/MM HH:mm' }}</small> }
+      </li>
+    }
+  </ol>
+}
+
+@if (e) {
+  <section class="entrega" aria-label="Datos de entrega">
+    <h4>{{ titulo() }}</h4>
+    <dl>
+      <dt>Destino</dt><dd>{{ destino() }}</dd>
+      @if (e.referenciaEntrega) { <dt>Referencia</dt><dd>{{ e.referenciaEntrega }}</dd> }
+      @if (e.tipo === 'AGENCIA') {
+        <dt>Destino</dt><dd>{{ e.provinciaEntrega ? e.provinciaEntrega + ', ' : '' }}{{ e.departamentoEntrega }}</dd>
+        <dt>Recoge</dt><dd>{{ e.receptorNombre }} · DNI {{ e.receptorDocumento }}</dd>
+        <dt>N.º de guía</dt><dd>{{ e.guiaSeguimiento || 'Se registrará al despachar' }}</dd>
+      } @else {
+        <dt>Recibe</dt><dd>{{ e.receptorNombre }}</dd>
+      }
+
+            @if (e.fechaProgramada) { <dt>{{ e.tipo === 'AGENCIA' ? 'Fecha de envío' : e.tipo === 'RECOJO' ? 'Fecha de recojo' : 'Fecha de entrega' }}</dt><dd>{{ e.fechaProgramada | date: 'dd/MM/yyyy' }}</dd> }
+      @if (e.telefonoContacto) { <dt>Teléfono</dt><dd>{{ e.telefonoContacto }}</dd> }
+      @if (e.motorizado) { <dt>Motorizado</dt><dd>{{ e.motorizado }}{{ e.motorizadoTelefono ? ' · ' + e.motorizadoTelefono : '' }}</dd> }
+      @if (e.entregadoA) { <dt>Entregado a</dt><dd>{{ e.entregadoA }}{{ e.fechaEntrega ? ' · ' + (e.fechaEntrega | date: 'dd/MM/yyyy HH:mm') : '' }}</dd> }
+      @if (e.notaCliente) { <dt>Nota</dt><dd>{{ e.notaCliente }}</dd> }
+    </dl>    
+      @if (e.motivoReprogramacion && p.estado !== 'ENTREGADO' && p.estado !== 'CANCELADO') {
+      <p class="aviso-pago"><strong>Reprogramamos tu {{ e.tipo === 'AGENCIA' ? 'envío' : e.tipo === 'RECOJO' ? 'recojo' : 'entrega' }}.</strong> {{ e.motivoReprogramacion }}{{ e.fechaProgramada ? ' Nueva fecha: ' + (e.fechaProgramada | date: 'dd/MM/yyyy') + '.' : '' }} Te contactaremos para confirmarla.</p>
+    }
+
+
+  </section>
+}
+
+@if (p.pago; as pg) {
+  <section class="entrega pago" aria-label="Pago">
+    <h4>Pago</h4>
+    <dl>
+      <dt>Método</dt><dd>{{ metodos[pg.metodo] }}{{ pg.referencia ? ' · ' + pg.referencia : '' }}</dd>
+      <dt>Estado</dt><dd><span class="sello" [class]="'sello ' + pg.estado">{{ pg.estado ? estadosPago[pg.estado] : '—' }}</span>{{ pg.fechaPago ? ' · ' + (pg.fechaPago | date: 'dd/MM/yyyy HH:mm') : '' }}</dd>
+    </dl>
+      @if (p.estado !== 'CANCELADO') {
+      @if (mensajePago(pg, tipo(), p.total); as m) { <p class="aviso-pago">{{ m }}</p> }
+    }
+  </section>
+}
+
+@if (historial().length) {
+  <section class="historial" aria-label="Historial del pedido">
+    <h4>Historial</h4>
+    <ul>
+      @for (ev of historial(); track ev.fecha + ev.estado) {
+        <li>
+          <time>{{ ev.fecha | date: 'dd/MM/yyyy HH:mm' }}</time>
+          <div><strong>{{ etiquetaEvento(ev) }}</strong>@if (ev.detalle) { <span>{{ ev.detalle }}</span> }</div>
+        </li>
+      }
+    </ul>
+  </section>
+}

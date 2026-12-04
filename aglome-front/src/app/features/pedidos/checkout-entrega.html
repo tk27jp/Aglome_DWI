@@ -1,0 +1,86 @@
+<div class="contenedor pagina">
+  <app-pasos-compra [actual]="2" />
+
+  <div class="disposicion">
+    <section class="entrega" aria-label="Cómo recibes tu pedido">
+      <a routerLink="/carrito" class="volver">← Volver al carrito</a>
+      <h1>¿Cómo lo recibes?</h1>
+
+      <div class="tipos" role="radiogroup" aria-label="Forma de entrega">
+        @for (o of opciones; track o.valor) {
+          <button type="button" role="radio" class="tipo" [class.activo]="tipo() === o.valor" [attr.aria-checked]="tipo() === o.valor" (click)="elegirTipo(o.valor)">
+            <strong>{{ o.titulo }}</strong>
+            <span>{{ o.descripcion }}</span>
+          </button>
+        }
+      </div>
+      @for (o of opciones; track o.valor) {
+        @if (tipo() === o.valor) { <p class="condicion">{{ o.condicion }}</p> }
+      }
+
+      @if (conDatosGuardados()) { <p class="guardados">Rellenamos tus datos guardados de «Mi cuenta». Revísalos y cámbialos si hace falta.</p> }
+
+      <form [formGroup]="form" class="campos" (submit)="$event.preventDefault(); siguiente()" novalidate>
+        @if (tipo() === 'RECOJO') {
+          <label class="campo">Sede donde recoges
+            <select formControlName="sedeRecojo">@for (s of sedes; track s) { <option [value]="s">{{ s }}</option> }</select>
+          </label>
+        }
+        @if (tipo() === 'CONTRAENTREGA' || tipo() === 'DOMICILIO') {
+          <label class="campo ancho">{{ tipo() === 'DOMICILIO' ? 'Dirección de entrega' : 'Lugar donde quieres recibirlo' }}
+            <input type="text" formControlName="direccionEntrega" maxlength="200" [placeholder]="tipo() === 'DOMICILIO' ? 'Av. / Jr. / Mz. y Lt.' : 'Ej.: puerta de la obra, Av. Pardo cdra. 5'" />
+          </label>
+          <label class="campo">Departamento
+            <select formControlName="departamentoEntrega"><option value="">Elige…</option>@for (d of departamentos; track d) { <option [value]="d">{{ d }}</option> }</select>
+          </label>
+          <label class="campo">Provincia
+            <select formControlName="provinciaEntrega"><option value="">{{ form.controls.departamentoEntrega.value ? 'Elige…' : 'Primero el departamento' }}</option>@for (p of ubigeo.provincias(); track p) { <option [value]="p">{{ p }}</option> }</select>
+          </label>
+          <label class="campo">Distrito
+            @if (ubigeo.distritos().length) {
+              <select formControlName="distritoEntrega"><option value="">Elige…</option>@for (d of ubigeo.distritos(); track d) { <option [value]="d">{{ d }}</option> }</select>
+            } @else {
+              <input type="text" formControlName="distritoEntrega" maxlength="80" placeholder="Escribe tu distrito" />
+            }
+          </label>
+          <label class="campo">Referencia (opcional)
+            <input type="text" formControlName="referenciaEntrega" maxlength="200" placeholder="Frente a…, portón verde" />
+          </label>
+        }
+        @if (tipo() === 'AGENCIA') {
+          <label class="campo">Departamento de destino
+            <select formControlName="departamentoEntrega"><option value="">Elige…</option>@for (d of departamentos; track d) { <option [value]="d">{{ d }}</option> }</select>
+          </label>
+          <label class="campo">Provincia de destino
+            <select formControlName="provinciaEntrega"><option value="">{{ form.controls.departamentoEntrega.value ? 'Elige…' : 'Primero el departamento' }}</option>@for (p of ubigeo.provincias(); track p) { <option [value]="p">{{ p }}</option> }</select>
+          </label>
+          <label class="campo">Empresa de transporte
+            <select formControlName="agencia">@for (a of agencias; track a) { <option [value]="a">{{ a }}</option> }</select>
+          </label>
+          <label class="campo ancho">Sucursal donde recogerás
+            <input type="text" formControlName="agenciaSucursal" maxlength="120" placeholder="Ej.: Shalom Trujillo – Av. España 1234" />
+          </label>
+          <label class="campo">DNI de quien recoge
+            <input type="text" inputmode="numeric" formControlName="receptorDocumento" maxlength="8" />
+          </label>
+        }
+        <label class="campo">{{ tipo() === 'AGENCIA' ? 'Nombre de quien recoge' : 'Nombre de quien recibe' }}
+          <input type="text" formControlName="receptorNombre" maxlength="120" />
+        </label>
+        <label class="campo">Teléfono de contacto
+          <input type="tel" inputmode="tel" formControlName="telefonoContacto" maxlength="20" placeholder="9XX XXX XXX" />
+        </label>
+        <label class="campo ancho">Nota para la tienda (opcional)
+          <input type="text" formControlName="notaCliente" maxlength="300" placeholder="Horario preferido, indicaciones…" />
+        </label>
+        <label class="recordar ancho"><input type="checkbox" [checked]="recordar()" (change)="recordar.set($any($event.target).checked)" /> Guardar estos datos en mi cuenta para la próxima compra</label>
+        @if (error(); as m) { <div class="aviso error ancho" role="alert">{{ m }}</div> }
+        <div class="botones ancho">
+          <button type="submit" class="btn">Siguiente paso</button>
+        </div>
+      </form>
+    </section>
+
+    <app-resumen-compra />
+  </div>
+</div>

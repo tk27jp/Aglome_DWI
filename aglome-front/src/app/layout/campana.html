@@ -1,0 +1,29 @@
+<div class="campana">
+  <button type="button" class="boton" [attr.aria-expanded]="abierta()" aria-haspopup="true" [attr.aria-label]="'Notificaciones, ' + avisos.noLeidas() + ' sin leer'" (click)="alternar()">
+    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9a6 6 0 1 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9z" /><path d="M10 20a2.2 2.2 0 0 0 4 0" /></svg>
+    @if (avisos.noLeidas() > 0) { <span class="globo">{{ avisos.noLeidas() > 9 ? '9+' : avisos.noLeidas() }}</span> }
+  </button>
+
+  @if (abierta()) {
+    <div class="panel" role="menu" aria-label="Notificaciones">
+      <header>
+        <strong>Notificaciones</strong>
+        @if (avisos.noLeidas() > 0) { <button type="button" class="enlace" (click)="avisos.leerTodas()">Marcar todas como leídas</button> }
+      </header>
+      <ul>
+        @for (a of avisos.avisos().slice(0, 8); track a.id) {
+          <li>
+            <button type="button" class="aviso" [class.nuevo]="!a.leida" [class.pago]="a.tipo === 'PAGO_PENDIENTE'" role="menuitem" (click)="abrir(a)">
+              <strong>{{ a.titulo }}</strong>
+              <span>{{ a.mensaje }}</span>
+              <small>{{ a.fecha | date: 'dd/MM HH:mm' }}</small>
+            </button>
+          </li>
+        } @empty {
+          <li class="vacio">Todavía no tienes notificaciones.</li>
+        }
+      </ul>
+      <a routerLink="/notificaciones" class="ver-todas" (click)="abierta.set(false)">Ver todas</a>
+    </div>
+  }
+</div>

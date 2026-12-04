@@ -1,0 +1,103 @@
+<div class="contenedor pagina">
+  @if (pedido(); as p) {
+    <div class="disposicion">
+      <section class="pago" aria-label="Método de pago">
+        <a routerLink="/mis-pedidos" class="volver">← Volver a mis pedidos</a>
+        <h1>Paga tu pedido #{{ codigo(p.id) }}</h1>
+        @if (p.fechaLimitePago) {
+          <p class="limite">Tienes hasta el <strong>{{ p.fechaLimitePago | date: 'dd/MM/yyyy HH:mm' }}</strong> para pagar; después el pedido se cancela y los productos vuelven a la tienda.</p>
+        }
+
+        <div class="metodos" role="radiogroup" aria-label="Método de pago">
+          <button type="button" role="radio" class="metodo" [class.activo]="metodo() === 'TARJETA'" [attr.aria-checked]="metodo() === 'TARJETA'" (click)="elegir('TARJETA')"><strong>Tarjeta</strong><span>Crédito o débito</span></button>
+          <button type="button" role="radio" class="metodo yape" [class.activo]="metodo() === 'YAPE'" [attr.aria-checked]="metodo() === 'YAPE'" (click)="elegir('YAPE')"><strong>Yape</strong><span>Transfieres y avisas</span></button>
+          <button type="button" role="radio" class="metodo plin" [class.activo]="metodo() === 'PLIN'" [attr.aria-checked]="metodo() === 'PLIN'" (click)="elegir('PLIN')"><strong>Plin</strong><span>Desde la app de tu banco</span></button>
+          @if (efectivoPermitido()) {
+            <button type="button" role="radio" class="metodo" [class.activo]="metodo() === 'EFECTIVO'" [attr.aria-checked]="metodo() === 'EFECTIVO'" (click)="elegir('EFECTIVO')"><strong>Efectivo</strong><span>{{ textoEfectivo() }}</span></button>
+          }
+        </div>
+
+        @switch (metodo()) {
+          @case ('TARJETA') {
+            <div class="detalle-pago">
+              <div class="plastico" aria-hidden="true">
+                <span class="marca">{{ marca() }}</span>
+                <span class="num">{{ numeroVisible() }}</span>
+                <span class="fila"><span>{{ tarjeta.controls.titular.value || 'NOMBRE DEL TITULAR' }}</span><span>{{ tarjeta.controls.vence.value || 'MM/AA' }}</span></span>
+              </div>
+              <form [formGroup]="tarjeta" class="campos" (submit)="$event.preventDefault(); pagar()" novalidate>
+                <label class="campo ancho">Número de tarjeta
+                  <input type="text" inputmode="numeric" autocomplete="cc-number" maxlength="23" placeholder="1234 5678 9012 3456" [value]="tarjeta.controls.numero.value" (input)="escribirNumero($any($event.target).value)" />
+                </label>
+                <label class="campo ancho">Nombre del titular
+                  <input type="text" formControlName="titular" autocomplete="cc-name" maxlength="60" placeholder="Como aparece en la tarjeta" />
+                </label>
+                <label class="campo">Vencimiento
+                  <input type="text" inputmode="numeric" autocomplete="cc-exp" maxlength="5" placeholder="MM/AA" [value]="tarjeta.controls.vence.value" (input)="escribirVence($any($event.target).value)" />
+                </label>
+                <label class="campo">CVV
+                  <input type="password" inputmode="numeric" autocomplete="cc-csc" maxlength="4" formControlName="cvv" placeholder="•••" />
+                </label>
+              </form>
+              <button type="button" class="enlace" (click)="tarjetaDePrueba()">Usar tarjeta de prueba</button>
+              <p class="nota">Pago de demostración: los datos de la tarjeta no se envían ni se guardan.</p>
+            </div>
+          }
+          @case ('YAPE') {
+            <div class="detalle-pago">
+              <ol class="instrucciones">
+                <li>Abre Yape y envía <strong>{{ p.total | currency: 'PEN' : 'S/ ' }}</strong> al <strong>{{ negocio.telefono }}</strong> ({{ negocio.razonSocial }}).</li>
+                <li>Copia el número de operación que te muestra Yape.</li>
+                <li>Escríbelo aquí abajo para registrar tu pago.</li>
+              </ol>
+              <label class="campo">Número de operación
+                <input type="text" inputmode="numeric" maxlength="12" [value]="operacion.value" (input)="operacion.setValue($any($event.target).value)" placeholder="Ej.: 12345678" />
+              </label>
+              <p class="nota">La tienda confirmará tu pago y verás el estado en «Mis pedidos».</p>
+            </div>
+          }
+          @case ('PLIN') {
+            <div class="detalle-pago">
+              <ol class="instrucciones">
+                <li>Entra a la app de tu banco, elige Plin y envía <strong>{{ p.total | currency: 'PEN' : 'S/ ' }}</strong> al <strong>{{ negocio.telefono }}</strong> ({{ negocio.razonSocial }}).</li>
+                <li>Copia el número de operación del comprobante.</li>
+                <li>Escríbelo aquí abajo para registrar tu pago.</li>
+              </ol>
+              <label class="campo">Número de operación
+                <input type="text" inputmode="numeric" maxlength="12" [value]="operacion.value" (input)="operacion.setValue($any($event.target).value)" placeholder="Ej.: 12345678" />
+              </label>
+              <p class="nota">La tienda confirmará tu pago y verás el estado en «Mis pedidos».</p>
+            </div>
+          }
+          @case ('EFECTIVO') {
+            <div class="detalle-pago">
+              <p>Pagarás <strong>{{ p.total | currency: 'PEN' : 'S/ ' }}</strong> en efectivo cuando {{ p.entrega?.tipo === 'RECOJO' ? 'recojas tu pedido en la tienda' : 'recibas tu pedido' }}.</p>
+            </div>
+          }
+        }
+
+        @if (error(); as m) { <div class="aviso error" role="alert">{{ m }}</div> }
+      </section>
+
+      <aside class="resumen-pedido" aria-label="Detalle de tu pedido">
+        <h2>Tu pedido</h2>
+        <ul class="productos">
+          @for (d of p.detalles; track d.sku) {
+            <li><span>{{ d.cantidad }} × {{ d.productoNombre }}<small>{{ d.sku }}</small></span><span>{{ d.subtotal | currency: 'PEN' : 'S/ ' }}</span></li>
+          }
+          @if (p.entrega) { <li class="envio"><span>Envío</span><span>{{ envio(p) }}</span></li> }
+        </ul>
+        <div class="total"><span>Total a pagar</span><strong>{{ p.total | currency: 'PEN' : 'S/ ' }}</strong></div>
+        @if (p.entrega; as e) {
+          <p class="entrega"><strong>{{ titulo(e.tipo) }}</strong><br>{{ destino(e) }}</p>
+        }
+        <button type="button" class="btn pagar" [disabled]="enviando()" (click)="pagar()">{{ enviando() ? 'Procesando…' : (metodo() === 'EFECTIVO' ? 'Confirmar pago en efectivo' : 'Pagar ' + (p.total | currency: 'PEN' : 'S/ ')) }}</button>
+      </aside>
+    </div>
+  } @else if (errorCarga(); as e) {
+    <div class="aviso error" role="alert">{{ e }}</div>
+    <p><a routerLink="/mis-pedidos">Ir a mis pedidos</a></p>
+  } @else {
+    <div class="cargando" aria-busy="true"></div>
+  }
+</div>

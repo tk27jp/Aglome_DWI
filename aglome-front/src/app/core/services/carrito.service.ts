@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 import { Observable, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { Carrito, Pedido } from '../models/api.models';
+import { Carrito, DatosEntrega, Pedido } from '../models/api.models';
 import { AuthService } from './auth.service';
 
 /** Estado del carrito de compras. Se vuelve a cargar solo cuando el usuario inicia o cierra sesión. */
@@ -54,7 +54,7 @@ export class CarritoService {
   }
 
   /** Convierte el carrito en un pedido y lo vacía. */
-  confirmar(): Observable<Pedido> {
-    return this.http.post<Pedido>(`${this.api}/pedidos/confirmar`, null).pipe(tap(() => this.cargar().subscribe({ error: () => undefined })));
+  confirmar(entrega?: DatosEntrega): Observable<Pedido> {
+    return this.http.post<Pedido>(`${this.api}/pedidos/confirmar`, entrega ?? null).pipe(tap(() => this.cargar().subscribe({ error: () => undefined })));
   }
 }

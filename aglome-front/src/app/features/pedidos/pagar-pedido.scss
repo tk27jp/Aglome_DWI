@@ -1,0 +1,12 @@
+@use 'variables' as v;
+
+.limite { margin: 0; padding: 0.7rem 0.9rem; background: #fff6e5; border: 1px solid #f0c36d; border-radius: 8px; color: #7a4b00; }
+.resumen-pedido { display: grid; gap: 0.8rem; padding: 1.25rem; background: #fff; border: 1px solid v.$color-borde; border-radius: v.$radio; align-content: start; position: sticky; top: 6rem; @include v.tablet { position: static; }
+  h2 { margin: 0; font-size: 1.5rem; } }
+.productos { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem;
+  li { display: flex; justify-content: space-between; gap: 1rem; font-size: 0.92rem; }
+  small { display: block; color: v.$color-texto-suave; } }
+.total { display: flex; justify-content: space-between; align-items: baseline; padding-top: 0.7rem; border-top: 1px solid v.$color-borde; strong { font-size: 1.4rem; } }
+.entrega { margin: 0; font-size: 0.88rem; color: v.$color-texto-suave; }
+.cargando { height: 12rem; background: linear-gradient(100deg, #e9eaef 30%, #f5f5f8 50%, #e9eaef 70%) 0 0 / 200% 100%; animation: brillo 1.2s linear infinite; }
+@keyframes brillo { to { background-position: -200% 0; } }

@@ -1,18 +1,31 @@
 <div class="gp">
   <header class="g-titulo"><div><h1>Pedidos</h1><p>Mira lo que llegó y avanza cada pedido hasta entregarlo.</p></div></header>
 
+@if (pedidos()) {
+  <div class="contadores" role="group" aria-label="Pedidos por atender">
+    <button type="button" class="contador" [class.alerta]="porVerificar() > 0" [class.activo]="soloPorVerificar()" (click)="atajo('', true)"><strong>{{ porVerificar() }}</strong><span>por verificar pago</span></button>
+    <button type="button" class="contador" [class.alerta]="porPreparar() > 0" [class.activo]="filtro() === 'CONFIRMADO' && !soloPorVerificar()" (click)="atajo('CONFIRMADO')"><strong>{{ porPreparar() }}</strong><span>por preparar</span></button>
+    <button type="button" class="contador" [class.activo]="filtro() === 'EN_PREPARACION' && !soloPorVerificar()" (click)="atajo('EN_PREPARACION')"><strong>{{ porDespachar() }}</strong><span>por despachar</span></button>
+  </div>
+}
+
 <div class="barra-filtros">
+  <div class="busqueda">
+    <svg class="lupa" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 3a7.5 7.5 0 0 1 5.9 12.1l4.3 4.3-1.4 1.4-4.3-4.3A7.5 7.5 0 1 1 10.5 3zm0 2a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11z"/></svg>
+    <input class="buscar" type="search" placeholder="Buscar por cliente, código, producto, guía o fecha…" aria-label="Buscar pedidos" [value]="texto()" (input)="texto.set($any($event.target).value)" />
+    <button type="button" class="btn secundario actualizar" (click)="cargar()">Actualizar</button>
+  </div>
   <div class="chips" role="group" aria-label="Filtrar por estado">
     @for (f of filtros; track f.valor) {
-      <button type="button" class="chip" [class.activo]="filtro() === f.valor" [attr.aria-pressed]="filtro() === f.valor" (click)="elegirFiltro(f.valor)">{{ f.texto }}</button>
+      <button type="button" class="chip" [class.activo]="filtro() === f.valor && !soloPorVerificar()" [attr.aria-pressed]="filtro() === f.valor && !soloPorVerificar()" (click)="elegirFiltro(f.valor)">{{ f.texto }} <span class="n-chip">{{ conteo()[f.valor] || 0 }}</span></button>
     }
   </div>
-  <button type="button" class="btn secundario" (click)="cargar()">Actualizar</button>
 </div>
 
 @if (error(); as e) {
   <div class="aviso error" role="alert">{{ e }}</div>
-} @else if (pedidos(); as lista) {
+} @else if (pedidos(); as todos) {
+  @if (visibles(); as lista) {
   @if (lista.length) {
     <ul class="pedidos">
       @for (p of lista; track p.id; let i = $index) {
@@ -20,8 +33,9 @@
           <button type="button" class="cabecera-pedido" [attr.aria-expanded]="abierto() === p.id" (click)="alternar(p.id)">
             <span class="codigo">#{{ codigo(p.id) }}</span>
             <span class="fecha">{{ p.fecha | date: 'dd/MM/yyyy HH:mm' }}</span>
-            <span class="items">{{ unidades(p) }} {{ unidades(p) === 1 ? 'unidad' : 'unidades' }}</span>
-            <span class="etiqueta-estado" [class]="'etiqueta-estado ' + p.estado">{{ etiqueta[p.estado] }}</span>
+            <span class="items">{{ p.clienteNombre || 'Cliente' }} · {{ unidades(p) }} {{ unidades(p) === 1 ? 'u.' : 'u.' }}@if (p.enPausa) { <em class="tag-pausa">En pausa</em> }@if (p.pagoPendiente && p.estado !== 'CANCELADO') { <em class="tag-pausa">Falta pagar</em> }</span>
+            @if (p.pago; as pg) { <span class="tag-pago" [class.ok]="pg.estado === 'PAGADO'">{{ metodos[pg.metodo] }} · {{ pg.estado ? estadosPago[pg.estado] : '' }}</span> } @else { <span></span> }
+            <span class="etiqueta-estado" [class]="'etiqueta-estado ' + p.estado">{{ etiquetaPedido(p.estado, p.entrega?.tipo) }}</span>
             <strong class="total">{{ p.total | currency: 'PEN' : 'S/ ' }}</strong>
             <span class="flecha" aria-hidden="true">›</span>
           </button>
@@ -39,6 +53,117 @@
                 </table>
               </div>
 
+              @if (p.enPausa) {
+                <div class="aviso-pausa" role="status"><strong>Pedido en pausa.</strong> {{ p.motivoPausa || 'Sin motivo indicado.' }} No puede avanzar de estado hasta que lo reanudes.</div>
+              }
+
+              <app-seguimiento-pedido [pedido]="p" />
+
+              @if (armando(); as a) {
+                @if (a.id === p.id) {
+                  <section class="armado" aria-label="Lista de armado">
+                    <h4>Lista de armado</h4>
+                    <p class="ayuda">Marca cada producto cuando ya lo tengas separado. Quedará registrado que lo armó <strong>{{ responsable() || 'el equipo' }}</strong>.</p>
+                    <ul>
+                      @for (d of p.detalles; track d.sku) {
+                        <li>
+                          <label><input type="checkbox" [checked]="armados().has(d.sku)" (change)="marcarArmado(d.sku)" /><span class="cant">{{ d.cantidad }} ×</span> {{ d.productoNombre }} <small>{{ d.sku }}</small></label>
+                        </li>
+                      }
+                    </ul>
+                    <div class="acciones">
+                      <button type="button" class="btn" [disabled]="!armadoCompleto(p) || cambiando() === p.id" (click)="confirmarArmado(p)">{{ cambiando() === p.id ? 'Guardando…' : 'Pasar a preparación' }}</button>
+                      <button type="button" class="btn secundario" (click)="marcarTodos(p)">{{ armados().size === p.detalles.length ? 'Desmarcar todos' : 'Marcar todos' }}</button>
+                      <button type="button" class="btn secundario" (click)="imprimirPreparacion(p)">Imprimir hoja de preparación</button>
+                      <button type="button" class="btn secundario" (click)="cancelarArmado()">Volver</button>
+                      <span class="progreso">{{ armados().size }} de {{ p.detalles.length }} listos</span>
+                    </div>
+                    @if (errorDespacho(); as m) { <div class="aviso error" role="alert">{{ m }}</div> }
+                  </section>
+                }
+              }
+
+              @if (despachando(); as d) {
+                @if (d.id === p.id) {
+                  <form class="despacho" [formGroup]="despacho" (ngSubmit)="confirmarDespacho(p)" novalidate>
+                    <h4>{{ d.estado === 'ENVIADO' ? textoAccion('ENVIADO', p.entrega?.tipo) : textoAccion('ENTREGADO', p.entrega?.tipo) }}</h4>
+                    @if (d.estado === 'ENVIADO') {
+                      @if (p.entrega?.tipo === 'AGENCIA') {
+                        <label>N.º de guía de {{ p.entrega?.agencia }}<input type="text" formControlName="guiaSeguimiento" maxlength="60" placeholder="Ej.: 123-456789" /></label>
+                      } @else if (p.entrega?.tipo === 'DOMICILIO' || p.entrega?.tipo === 'CONTRAENTREGA') {
+                        <label>Motorizado<input type="text" formControlName="motorizado" maxlength="120" placeholder="Nombre de quien lleva el pedido" /></label>
+                        <label>Celular del motorizado<input type="tel" formControlName="motorizadoTelefono" maxlength="20" /></label>
+                      } @else {
+                        <p class="ayuda">Se avisará al cliente que su pedido está listo{{ p.entrega?.sedeRecojo ? ' en la sede ' + p.entrega?.sedeRecojo : '' }}.</p>
+                      }
+                    } @else {
+                      <label>{{ p.entrega?.tipo === 'RECOJO' ? 'Recogido por' : 'Recibido por' }}<input type="text" formControlName="receptorNombre" maxlength="120" /></label>
+                    }
+                    <label class="ancho">Nota (opcional)<input type="text" formControlName="nota" maxlength="300" /></label>
+                    @if (errorDespacho(); as m) { <div class="aviso error" role="alert">{{ m }}</div> }
+                    <div class="acciones">
+                      <button type="submit" class="btn" [disabled]="cambiando() === p.id">{{ cambiando() === p.id ? 'Guardando…' : 'Guardar' }}</button>
+                      <button type="button" class="btn secundario" (click)="cancelarDespacho()">Volver</button>
+                    </div>
+                  </form>
+                }
+              }
+
+              @if (programando() === p.id) {
+                <form class="despacho" [formGroup]="programacion" (ngSubmit)="guardarProgramacion(p)">
+                  <h4>{{ p.entrega?.fechaProgramada ? 'Reprogramar fecha' : 'Programar fecha' }} de {{ p.entrega?.tipo === 'AGENCIA' ? 'envío' : p.entrega?.tipo === 'RECOJO' ? 'recojo' : 'entrega' }}</h4>
+                  <label>Nueva fecha<input type="date" formControlName="fecha" [min]="hoy" /></label>
+                  <label class="ancho">Motivo del cambio (se le muestra al cliente)<input type="text" formControlName="motivo" maxlength="300" placeholder="Ej.: la agencia no recibió el envío, el motorizado tuvo un percance…" /></label>
+                  @if (errorFecha(); as m) { <div class="aviso error ancho" role="alert">{{ m }}</div> }
+                  <div class="acciones">
+                    <button type="submit" class="btn" [disabled]="cambiando() === p.id">{{ cambiando() === p.id ? 'Guardando…' : 'Guardar fecha' }}</button>
+                    <button type="button" class="btn secundario" (click)="programando.set(null)">Volver</button>
+                  </div>
+                </form>
+              }
+
+              @if (pausando() === p.id) {
+                <form class="despacho" (submit)="$event.preventDefault(); confirmarPausa(p)">
+                  <h4>Pausar pedido</h4>
+                  <label class="ancho">Motivo (opcional)<input type="text" [formControl]="motivo" maxlength="300" placeholder="Ej.: el cliente pidió esperar, falta confirmar stock…" /></label>
+                  <div class="acciones">
+                    <button type="submit" class="btn" [disabled]="cambiando() === p.id">{{ cambiando() === p.id ? 'Guardando…' : 'Pausar pedido' }}</button>
+                    <button type="button" class="btn secundario" (click)="pausando.set(null)">Volver</button>
+                  </div>
+                </form>
+              }
+
+              @if (editando() === p.id && p.entrega; as e) {
+                <form class="despacho" [formGroup]="edicion" (ngSubmit)="guardarEdicion(p)">
+                  <h4>Modificar datos de entrega · {{ tituloEntrega(e.tipo) }}</h4>
+                  <label>{{ e.tipo === 'AGENCIA' ? 'Quién recoge' : 'Quién recibe' }}<input type="text" formControlName="receptorNombre" maxlength="120" /></label>
+                  <label>Teléfono<input type="tel" formControlName="telefonoContacto" maxlength="20" /></label>
+                  @if (e.tipo === 'RECOJO') {
+                    <label class="ancho">Sede de recojo<select formControlName="sedeRecojo">@for (s of sedes; track s) { <option [value]="s">{{ s }}</option> }</select></label>
+                  }
+                  @if (e.tipo === 'DOMICILIO' || e.tipo === 'CONTRAENTREGA') {
+                    <label class="ancho">Dirección<input type="text" formControlName="direccionEntrega" maxlength="200" /></label>
+                    <label>Departamento<select formControlName="departamentoEntrega"><option value="">Elige…</option>@for (d of departamentos; track d) { <option [value]="d">{{ d }}</option> }</select></label>
+                    <label>Provincia<input type="text" formControlName="provinciaEntrega" maxlength="80" /></label>
+                    <label>Distrito<input type="text" formControlName="distritoEntrega" maxlength="80" /></label>
+                    <label>Referencia<input type="text" formControlName="referenciaEntrega" maxlength="200" /></label>
+                  }
+                  @if (e.tipo === 'AGENCIA') {
+                    <label>Departamento<select formControlName="departamentoEntrega"><option value="">Elige…</option>@for (d of departamentos; track d) { <option [value]="d">{{ d }}</option> }</select></label>
+                    <label>Provincia<input type="text" formControlName="provinciaEntrega" maxlength="80" /></label>
+                    <label>Empresa<select formControlName="agencia">@for (a of agencias; track a) { <option [value]="a">{{ a }}</option> }</select></label>
+                    <label>Sucursal<input type="text" formControlName="agenciaSucursal" maxlength="120" /></label>
+                    <label>DNI de quien recoge<input type="text" inputmode="numeric" formControlName="receptorDocumento" maxlength="8" /></label>
+                  }
+                  <label class="ancho">Nota del cliente<input type="text" formControlName="notaCliente" maxlength="300" /></label>
+                  @if (errorEdicion(); as m) { <div class="aviso error ancho" role="alert">{{ m }}</div> }
+                  <div class="acciones">
+                    <button type="submit" class="btn" [disabled]="cambiando() === p.id">{{ cambiando() === p.id ? 'Guardando…' : 'Guardar cambios' }}</button>
+                    <button type="button" class="btn secundario" (click)="editando.set(null)">Volver</button>
+                  </div>
+                </form>
+              }
+
               <div class="acciones">
                 @if (p.siguientesEstados.length) {
                   @for (e of p.siguientesEstados; track e) {
@@ -48,14 +173,57 @@
                         <button type="button" class="btn peligro" [disabled]="cambiando() === p.id" (click)="mover(p, e)">Sí, cancelar</button>
                         <button type="button" class="btn secundario" (click)="porCancelar.set(null)">No</button>
                       } @else {
-                        <button type="button" class="btn secundario peligro-suave" [disabled]="cambiando() === p.id" (click)="mover(p, e)">{{ textoAccion(e) }}</button>
+                        <button type="button" class="btn secundario peligro-suave" [disabled]="cambiando() === p.id" (click)="mover(p, e)">{{ textoAccion(e, p.entrega?.tipo) }}</button>
                       }
                     } @else {
-                      <button type="button" class="btn" [disabled]="cambiando() === p.id" (click)="mover(p, e)">{{ cambiando() === p.id ? 'Guardando…' : textoAccion(e) }}</button>
+                      <button type="button" class="btn" [disabled]="cambiando() === p.id || !!p.enPausa" (click)="mover(p, e)">{{ cambiando() === p.id ? 'Guardando…' : textoAccion(e, p.entrega?.tipo) }}</button>
                     }
                   }
                 } @else {
                   <span class="final">Este pedido ya no admite más cambios.</span>
+                }
+                @if (p.pago && p.pago.estado !== 'PAGADO' && p.estado !== 'CANCELADO') {
+                  <button type="button" class="btn secundario" [disabled]="cambiando() === p.id" (click)="verificarPago(p)">{{ p.pago.estado === 'POR_VERIFICAR' ? 'Confirmar pago recibido' : 'Registrar cobro en efectivo' }}</button>
+                }
+                @if (p.entrega) {
+                  <span class="separador"></span>
+                  @if (p.estado === 'EN_PREPARACION') { <button type="button" class="btn secundario" (click)="imprimirPreparacion(p)">Imprimir hoja de preparación</button> }
+                  @if (p.estado !== 'CANCELADO') { <button type="button" class="btn secundario" (click)="comprobante(p)">Imprimir comprobante</button> }
+                  @if (p.estado !== 'CANCELADO' && p.estado !== 'ENTREGADO') { <button type="button" class="btn secundario" (click)="imprimir(p, 'despacho')">Imprimir guía de despacho</button> }
+                  @if (p.estado === 'ENTREGADO') { <button type="button" class="btn secundario" (click)="imprimir(p, 'constancia')">Imprimir constancia</button> }
+                  @if (whatsapp(p); as wa) { <a class="btn secundario" [href]="wa" target="_blank" rel="noopener">Avisar por WhatsApp</a> }
+                }
+              </div>
+
+              <div class="acciones extra" aria-label="Control del pedido">
+                @if (p.pagoPendiente && p.estado !== 'CANCELADO') {
+                  <span class="confirma">El cliente aún no paga{{ p.fechaLimitePago ? ' (vence ' + (p.fechaLimitePago | date: 'dd/MM HH:mm') + ')' : '' }}. No se puede avanzar hasta que pague.</span>
+                  <button type="button" class="btn secundario" [disabled]="cambiando() === p.id" (click)="recordarPago(p)">Recordar pago (web y correo)</button>
+                }
+                @if (enCurso(p)) {
+                  @if (p.enPausa) {
+                    <button type="button" class="btn secundario" [disabled]="cambiando() === p.id" (click)="reanudar(p)">Reanudar pedido</button>
+                  } @else {
+                    <button type="button" class="btn secundario" (click)="abrirPausa(p)">Pausar pedido</button>
+                  }
+                  @if (p.entrega) {
+                    <button type="button" class="btn secundario" (click)="abrirProgramacion(p)">{{ p.entrega.fechaProgramada ? 'Reprogramar fecha' : 'Programar fecha' }}</button>
+                    <button type="button" class="btn secundario" (click)="abrirEdicion(p)">Modificar datos de entrega</button>
+                    @if (p.entrega.fechaProgramada && whatsappReprogramacion(p); as wa) { <a class="btn secundario" [href]="wa" target="_blank" rel="noopener">Avisar nueva fecha por WhatsApp</a> }
+                  }
+                }
+                @if (esAdmin()) {
+                  @if (puedeEliminar(p)) {
+                    @if (porEliminar() === p.id) {
+                      <span class="confirma">{{ p.estado === 'CANCELADO' ? '¿Eliminar este pedido para siempre?' : '¿Cancelar y eliminar este pedido para siempre?' }} Se borra también su historial.</span>
+                      <button type="button" class="btn peligro" [disabled]="cambiando() === p.id" (click)="eliminar(p)">Sí, eliminar</button>
+                      <button type="button" class="btn secundario" (click)="porEliminar.set(null)">No</button>
+                    } @else {
+                      <button type="button" class="btn secundario peligro-suave" (click)="porEliminar.set(p.id)">Eliminar pedido</button>
+                    }
+                  } @else {
+                    <span class="nota-eliminar">Un pedido enviado o entregado ya no se puede eliminar.</span>
+                  }
                 }
               </div>
             </div>
@@ -63,8 +231,11 @@
         </li>
       }
     </ul>
+  } @else if (todos.length) {
+    <p class="vacio-g">Ningún pedido coincide con «{{ texto() }}».</p>
   } @else {
     <p class="vacio-g">No hay pedidos {{ filtro() ? 'en estado «' + etiqueta[filtro() || 'PENDIENTE'] + '»' : 'todavía' }}.</p>
+  }
   }
 } @else {
   <div class="cargando-g" aria-busy="true"></div>
