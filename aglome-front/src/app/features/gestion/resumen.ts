@@ -196,6 +196,7 @@ export class Resumen {
 
   // ── Actividad
   protected readonly recientes = computed(() => [...(this.pedidos() ?? [])].sort((a, b) => b.fecha.localeCompare(a.fecha)).slice(0, 6));
+  protected readonly pagosPorVerificar = computed(() => (this.pedidos() ?? []).filter((p) => p.estado !== 'CANCELADO' && p.pago?.estado === 'POR_VERIFICAR').length);
   protected readonly porAtender = computed(() => (this.pedidos() ?? []).filter((p) => p.estado === 'CONFIRMADO' || p.estado === 'EN_PREPARACION').length);
 
   // ── Meta del mes

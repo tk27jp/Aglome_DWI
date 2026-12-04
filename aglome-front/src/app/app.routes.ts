@@ -46,6 +46,30 @@ export const routes: Routes = [
     loadComponent: () => import('./features/pedidos/carrito').then((m) => m.Carrito),
   },
   {
+    path: 'pedido/entrega',
+    title: 'Entrega · Aglome',
+    canActivate: [authGuard],
+    loadComponent: () => import('./features/pedidos/checkout-entrega').then((m) => m.CheckoutEntrega),
+  },
+  {
+    path: 'pedido/pago',
+    title: 'Pago · Aglome',
+    canActivate: [authGuard],
+    loadComponent: () => import('./features/pedidos/checkout-pago').then((m) => m.CheckoutPago),
+  },
+  {
+    path: 'pedido/:id/pagar',
+    title: 'Pagar pedido · Aglome',
+    canActivate: [authGuard],
+    loadComponent: () => import('./features/pedidos/pagar-pedido').then((m) => m.PagarPedido),
+  },
+  {
+    path: 'notificaciones',
+    title: 'Notificaciones · Aglome',
+    canActivate: [authGuard],
+    loadComponent: () => import('./features/notificaciones/notificaciones').then((m) => m.Notificaciones),
+  },
+  {
     path: 'pedido-confirmado/:id',
     title: 'Pedido confirmado · Aglome',
     canActivate: [authGuard],

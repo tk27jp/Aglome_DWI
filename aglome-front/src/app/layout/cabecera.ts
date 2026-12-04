@@ -7,10 +7,11 @@ import { CarritoService } from '../core/services/carrito.service';
 import { CategoriasService } from '../core/services/categorias.service';
 import { VistaService } from '../core/services/vista.service';
 import { Logo } from '../shared/logo';
+import { Campana } from './campana';
 
 @Component({
   selector: 'app-cabecera',
-  imports: [RouterLink, RouterLinkActive, CurrencyPipe, Logo],
+  imports: [RouterLink, RouterLinkActive, CurrencyPipe, Logo, Campana],
   templateUrl: './cabecera.html',
   styleUrl: './cabecera.scss',
 })

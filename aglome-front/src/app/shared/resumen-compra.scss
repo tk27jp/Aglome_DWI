@@ -1,0 +1,13 @@
+@use 'variables' as v;
+
+.resumen { position: sticky; top: 7rem; display: grid; gap: 0.85rem; padding: 1.25rem 1.4rem; background: #fff; border: 1px solid v.$color-borde; border-radius: v.$radio;
+  h2 { margin: 0; font-size: 1.6rem; } @include v.tablet { position: static; } }
+.items { list-style: none; margin: 0; padding: 0; display: grid; }
+.items li { display: flex; justify-content: space-between; gap: 1rem; padding: 0.6rem 0; border-top: 1px solid v.$color-borde; }
+.nombre { display: grid; font-weight: 600; small { font-weight: 400; color: v.$color-texto-suave; } }
+.sub { font-weight: 600; white-space: nowrap; }
+.total { display: flex; justify-content: space-between; align-items: baseline; padding-top: 0.85rem; border-top: 2px solid v.$color-borde; strong { font-family: v.$fuente-titulo; font-size: 2.2rem; color: v.$color-primario; } }
+.bloque { padding: 0.7rem 0.85rem; background: v.$color-fondo-seccion; border-radius: v.$radio; p { margin: 0.25rem 0 0; } small { color: v.$color-texto-suave; } }
+.cab { display: flex; justify-content: space-between; a { font-size: 0.85rem; } }
+
+.fila { display: flex; justify-content: space-between; gap: 1rem; color: v.$color-texto-suave; }

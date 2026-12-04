@@ -1,15 +1,29 @@
-
+// Datos de contacto de Aglome que se muestran en el pie, la portada y el botón de WhatsApp.
+// Lo que dejes vacío ('') simplemente no se muestra.
 
 export interface Sede {
   nombre: string;
+  /** Distrito donde queda la sede (se muestra junto a la dirección). */
+  distrito: string;
   direccion: string;
+  /** Teléfono de esa sede (el mismo que aparece en Google Maps). */
   telefono?: string;
+  /** Una línea por tramo de horario. */
   horarios: { dias: string; horas: string }[];
   foto: string;
+  /** Enlace de Google Maps del local exacto (Compartir → Copiar vínculo). Si queda vacío, se busca por dirección. */
   enlace?: string;
+  /** Opcional: src del iframe de Google Maps (Compartir → Insertar un mapa). Si lo pones, se muestra el mapa en la tarjeta. */
   incrustar?: string;
 }
 
+export interface RedSocial {
+  red: 'facebook' | 'instagram' | 'whatsapp';
+  nombre: string;
+  url: string;
+}
+
+/** Enlace de Google Maps que busca el negocio por su nombre en Google (el mismo con el que aparece en el mapa). */
 const buscarEnMapa = (consulta: string) => 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(consulta);
 
 export const negocio = {
@@ -29,6 +43,7 @@ export const negocio = {
   sedes: [
     {
       nombre: 'Miramar Alto',
+      distrito: 'Chimbote',
       direccion: 'Jr. Libertad Nro. 548 - Miramar Alto',
       telefono: '923 197 032',
       horarios: [
@@ -41,6 +56,7 @@ export const negocio = {
     },
     {
       nombre: 'El Progreso',
+      distrito: 'Chimbote',
       direccion: 'Jr. Independencia Nro. 331 - El Progreso',
       telefono: '908 969 088',
       horarios: [
@@ -52,19 +68,32 @@ export const negocio = {
       incrustar: '',
     },
     {
-      nombre: 'Nuevo Chimbote',
+      nombre: 'Bellavista',
+      distrito: 'Nuevo Chimbote',
       direccion: 'Mz. G Lote 10 - Zona Centro Sur B, Bellavista',
       telefono: '993 028 488',
       horarios: [{ dias: 'Lunes a sábado', horas: '8:00 a. m. – 1:00 p. m. / 3:00 p. m. – 6:00 p. m.' }],
-      foto: 'sedes/nuevo-chimbote.jpg',
+      foto: 'sedes/nuevo-chimbote.jpg' /* puedes dejar este nombre de archivo */,
       enlace: buscarEnMapa('Aglome Peru - Bellavista, Chimbote'),
       incrustar: '',
     },
   ] as Sede[],
+  /**
+   * Redes sociales que se muestran en el pie de página.
+   * Pega el enlace completo de cada perfil; las que dejes vacías ('') no se muestran.
+   * La red debe ser una de: 'facebook' | 'instagram' | 'whatsapp'.
+   */
+  redes: [
+    { red: 'facebook', nombre: 'Facebook', url: 'https://www.facebook.com/AglomePeru/' },
+    { red: 'instagram', nombre: 'Instagram', url: 'https://www.instagram.com/aglome.peru/' },
+    { red: 'whatsapp', nombre: 'WhatsApp', url: 'https://wa.me/51913974157' },
+  ] as RedSocial[],
+  /** Enlace "insertar mapa" de Google Maps (src del iframe). Opcional: cada sede ya tiene su botón "Cómo llegar". */
   mapaUrl: '',
 };
 
+/** Abre Google Maps buscando la dirección de la sede (no necesita clave). */
 export function enlaceMapa(sede: Sede): string {
   if (sede.enlace) return sede.enlace;
-  return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(`${sede.direccion}, Chimbote, Áncash, Perú`);
+  return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(`${sede.direccion}, ${sede.distrito}, Áncash, Perú`);
 }

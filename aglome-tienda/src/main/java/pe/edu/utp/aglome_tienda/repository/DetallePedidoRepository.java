@@ -11,6 +11,7 @@ import java.util.UUID;
 public interface DetallePedidoRepository extends JpaRepository<DetallePedido, UUID> {
 
     List<DetallePedido> findByPedidoId(UUID pedidoId);
+    void deleteByPedidoId(UUID pedidoId);
 
     // JPQL con JOIN, SUM y GROUP BY: unidades vendidas por categoría (los pedidos cancelados no cuentan)
     @Query("""

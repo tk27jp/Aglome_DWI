@@ -1,0 +1,14 @@
+@if (visible()) {
+  @if (primero(); as p) {
+    <div class="aviso-pago" role="status">
+      <div class="contenedor fila">
+        <span class="texto">
+          <strong>{{ lista().length === 1 ? 'Tienes un pedido sin pagar' : 'Tienes ' + lista().length + ' pedidos sin pagar' }}</strong>
+          · #{{ codigo(p.id) }} · {{ p.total | currency: 'PEN' : 'S/ ' }}
+          @if (p.fechaLimitePago) { · vence el {{ p.fechaLimitePago | date: 'dd/MM HH:mm' }} }
+        </span>
+        <a class="btn" [routerLink]="['/pedido', p.id, 'pagar']">Pagar ahora</a>
+      </div>
+    </div>
+  }
+}

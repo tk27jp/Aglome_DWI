@@ -15,5 +15,6 @@ export class Pie {
   protected readonly negocio = negocio;
   protected readonly categorias = inject(CategoriasService).arbol;
   protected readonly auth = inject(AuthService);
+  protected readonly redes = negocio.redes.filter((r) => r.url.trim());
   protected readonly anio = new Date().getFullYear();
 }

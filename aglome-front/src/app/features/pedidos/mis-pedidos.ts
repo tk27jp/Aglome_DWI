@@ -4,11 +4,15 @@ import { RouterLink } from '@angular/router';
 import { ApiError, EstadoPedido, Pedido } from '../../core/models/api.models';
 import { NotificacionService } from '../../core/services/notificacion.service';
 import { PedidoService } from '../../core/services/pedido.service';
-import { ETIQUETA_ESTADO, PASOS_PEDIDO, codigoCorto, pasoActual, sePuedeCancelar } from '../../shared/estados';
+import { etiquetaEstado, textoEnvio } from '../../shared/entrega';
+import { ETIQUETA_ESTADO, codigoCorto, sePuedeCancelar } from '../../shared/estados';
+import { SeguimientoPedido } from '../../shared/seguimiento-pedido';
+
+
 
 @Component({
   selector: 'app-mis-pedidos',
-  imports: [CurrencyPipe, DatePipe, RouterLink],
+  imports: [CurrencyPipe, DatePipe, RouterLink, SeguimientoPedido],
   templateUrl: './mis-pedidos.html',
   styleUrl: './mis-pedidos.scss',
 })
@@ -23,10 +27,10 @@ export class MisPedidos {
   protected readonly cancelando = signal<string | null>(null);
 
   protected readonly etiqueta = ETIQUETA_ESTADO;
-  protected readonly pasos = PASOS_PEDIDO;
-  protected readonly paso = pasoActual;
+  protected readonly etiquetaPedido = etiquetaEstado;
   protected readonly cancelable = sePuedeCancelar;
   protected readonly codigo = codigoCorto;
+  protected readonly envio = (p: Pedido) => textoEnvio(p.entrega?.tipo, p.costoEnvio ?? 0);
   protected readonly filtros: (EstadoPedido | 'TODOS')[] = ['TODOS', 'CONFIRMADO', 'EN_PREPARACION', 'ENVIADO', 'ENTREGADO', 'CANCELADO'];
 
   /** Más recientes primero, y solo los del estado elegido. */

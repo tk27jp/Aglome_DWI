@@ -1,0 +1,19 @@
+@use 'variables' as v;
+
+:host { display: contents; }
+.campana { position: relative; }
+.boton { position: relative; display: grid; place-items: center; width: 2.6rem; height: 2.6rem; background: none; border: 0; border-radius: 50%; color: inherit; cursor: pointer;
+  &:hover { background: v.$color-primario-claro; } }
+.globo { position: absolute; top: 0.1rem; right: 0.05rem; min-width: 1.15rem; height: 1.15rem; padding: 0 0.25rem; display: grid; place-items: center; border-radius: 999px; background: v.$color-error; color: #fff; font-size: 0.7rem; font-weight: 700; }
+
+.panel { position: absolute; right: 0; top: calc(100% + 0.5rem); z-index: 60; width: min(24rem, calc(100vw - 2rem)); background: #fff; color: v.$color-texto; border: 1px solid v.$color-borde; border-radius: v.$radio; box-shadow: v.$sombra; overflow: hidden;
+  header { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; padding: 0.75rem 1rem; border-bottom: 1px solid v.$color-borde; }
+  ul { list-style: none; margin: 0; padding: 0; max-height: 22rem; overflow: auto; } }
+.enlace { background: none; border: 0; padding: 0; font: inherit; font-size: 0.82rem; color: v.$color-primario; cursor: pointer; text-decoration: underline; }
+.aviso { display: grid; gap: 0.15rem; width: 100%; padding: 0.7rem 1rem; text-align: left; font: inherit; color: inherit; background: #fff; border: 0; border-bottom: 1px solid v.$color-borde; cursor: pointer;
+  span { font-size: 0.88rem; color: v.$color-texto-suave; } small { font-size: 0.75rem; color: v.$color-texto-suave; }
+  &:hover { background: #f6f8fc; }
+  &.nuevo { background: v.$color-primario-claro; box-shadow: inset 3px 0 0 v.$color-primario; }
+  &.pago { box-shadow: inset 3px 0 0 #b26a00; background: #fff6e5; } }
+.vacio { padding: 1.2rem 1rem; color: v.$color-texto-suave; text-align: center; }
+.ver-todas { display: block; padding: 0.7rem 1rem; text-align: center; font-weight: 600; border-top: 1px solid v.$color-borde; }

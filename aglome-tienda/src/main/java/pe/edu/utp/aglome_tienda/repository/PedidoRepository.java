@@ -21,6 +21,9 @@ public interface PedidoRepository extends JpaRepository<Pedido, UUID> {
     List<Pedido> buscarPorUsuarioYEstado(@Param("usuarioId") Long usuarioId,
                                          @Param("estado") EstadoPedido estado);
 
+    // pedidos sin pagar cuyo plazo ya venció
+    List<Pedido> findByPagoPendienteTrueAndFechaLimitePagoBeforeAndEstadoNot(LocalDateTime limite, EstadoPedido estado);
+
     // panel admin: más recientes primero, con o sin filtro de estado
     List<Pedido> findAllByOrderByFechaDesc();
 

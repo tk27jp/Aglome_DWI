@@ -1,0 +1,19 @@
+<div class="contenedor pagina">
+  <header class="titulo">
+    <h1>Notificaciones</h1>
+    @if (avisos.noLeidas() > 0) { <button type="button" class="btn secundario" (click)="avisos.leerTodas()">Marcar todas como leídas</button> }
+  </header>
+
+  <ul class="lista">
+    @for (a of avisos.avisos(); track a.id) {
+      <li>
+        <button type="button" class="aviso" [class.nuevo]="!a.leida" [class.pago]="a.tipo === 'PAGO_PENDIENTE'" (click)="abrir(a)">
+          <span class="cabeza"><strong>{{ a.titulo }}</strong><small>{{ a.fecha | date: 'dd/MM/yyyy HH:mm' }}</small></span>
+          <span class="mensaje">{{ a.mensaje }}</span>
+        </button>
+      </li>
+    } @empty {
+      <li class="vacio">Todavía no tienes notificaciones. Aquí te avisaremos del estado de tus pedidos y de tus pagos.</li>
+    }
+  </ul>
+</div>

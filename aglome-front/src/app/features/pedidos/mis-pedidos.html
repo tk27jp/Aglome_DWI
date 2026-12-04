@@ -25,23 +25,26 @@
             <strong>Pedido #{{ codigo(p.id) }}</strong>
             <span class="fecha">{{ p.fecha | date: 'dd/MM/yyyy HH:mm' }}</span>
           </div>
-          <span class="estado" [class]="'estado ' + p.estado">{{ etiqueta[p.estado] }}</span>
+          <span class="estado" [class]="'estado ' + p.estado">{{ etiquetaPedido(p.estado, p.entrega?.tipo) }}</span>
           <strong class="total">{{ p.total | currency: 'PEN' : 'S/ ' }}</strong>
         </header>
 
-        @if (p.estado !== 'CANCELADO') {
-          <ol class="avance" aria-label="Avance del pedido">
-            @for (s of pasos; track s; let i = $index) {
-              <li [class.hecho]="i <= paso(p.estado)" [class.actual]="i === paso(p.estado)"><span class="punto"></span>{{ etiqueta[s] }}</li>
-            }
-          </ol>
+        @if (p.pagoPendiente && p.estado !== 'CANCELADO') {
+          <div class="por-pagar" role="status">
+            <strong>Falta tu pago.</strong> {{ p.fechaLimitePago ? 'Págalo antes del ' + (p.fechaLimitePago | date: 'dd/MM/yyyy HH:mm') + ' o se cancelará.' : 'Págalo para que preparemos tu pedido.' }}
+            <a [routerLink]="['/pedido', p.id, 'pagar']" class="btn">Pagar ahora</a>
+          </div>
         }
+
+        <app-seguimiento-pedido [pedido]="p" />
 
         <details>
           <summary>Ver productos ({{ p.detalles.length }})</summary>
           <ul class="detalle">
             @for (d of p.detalles; track d.sku) {
               <li><span>{{ d.cantidad }} × {{ d.productoNombre }} <small>{{ d.sku }}</small></span><span>{{ d.subtotal | currency: 'PEN' : 'S/ ' }}</span></li>
+            @if (p.entrega) { 
+              <li class="envio"><span>Envío</span><span>{{ envio(p) }}</span></li> }
             }
           </ul>
         </details>
@@ -53,6 +56,7 @@
               <button type="button" class="btn peligro" [disabled]="cancelando() === p.id" (click)="cancelar(p.id)">{{ cancelando() === p.id ? 'Cancelando…' : 'Sí, cancelar' }}</button>
               <button type="button" class="btn secundario" (click)="confirmandoCancelar.set(null)">No</button>
             } @else {
+            @if (p.pago?.estado === 'POR_VERIFICAR') { <span class="nota-pago">¿Te equivocaste al pagar? Puedes cancelar mientras no empecemos a prepararlo.</span> }
               <button type="button" class="btn secundario" (click)="confirmandoCancelar.set(p.id)">Cancelar pedido</button>
             }
           </footer>

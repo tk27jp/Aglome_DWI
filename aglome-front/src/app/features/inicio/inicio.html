@@ -158,7 +158,7 @@
           <div class="sede-foto"><img [src]="sede.foto" [alt]="'Fachada de la sede ' + sede.nombre" loading="lazy" /></div>
           <div class="sede-datos">
             <h3>{{ sede.nombre }}</h3>
-            <p class="direccion">{{ sede.direccion }}</p>
+            <p class="direccion">{{ sede.direccion }} <span class="distrito">{{ sede.distrito }}</span></p>
             @if (sede.telefono) { <p class="tel"><a [href]="'tel:+51' + sede.telefono.replace(' ', '')">{{ sede.telefono }}</a></p> }
             <dl>
               @for (h of sede.horarios; track h.dias) { <dt>{{ h.dias }}</dt><dd>{{ h.horas }}</dd> }

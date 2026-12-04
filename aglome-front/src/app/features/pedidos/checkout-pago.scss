@@ -1,0 +1,29 @@
+@use 'variables' as v;
+
+.pagina { padding-block: 2rem 4rem; }
+h1 { font-size: 2.4rem; margin: 0.4rem 0 1rem; }
+.disposicion { display: grid; grid-template-columns: minmax(0, 1fr) 22rem; gap: 1.5rem; align-items: start; @include v.tablet { grid-template-columns: minmax(0, 1fr); } }
+.pago { padding: 1.25rem 1.5rem; background: #fff; border: 1px solid v.$color-borde; border-radius: v.$radio; min-width: 0; display: grid; gap: 0.9rem; align-content: start; }
+.volver { font-weight: 600; }
+h1 { margin-bottom: 0; }
+
+.metodos { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: 0.6rem; }
+.metodo { display: grid; gap: 0.1rem; padding: 0.7rem 0.9rem; text-align: left; font: inherit; color: v.$color-texto; background: #fff; border: 1.5px solid v.$color-borde; border-radius: v.$radio; cursor: pointer;
+  span { font-size: 0.8rem; color: v.$color-texto-suave; }
+  &:hover { border-color: v.$color-primario; }
+  &.activo { border-color: v.$color-primario; background: v.$color-primario-claro; box-shadow: inset 3px 0 0 v.$color-primario; }
+  &.yape.activo { border-color: #6b1fa8; background: #f4eafb; box-shadow: inset 3px 0 0 #6b1fa8; }
+  &.plin.activo { border-color: #00a9c2; background: #e5f7fa; box-shadow: inset 3px 0 0 #00a9c2; } }
+
+.detalle-pago { display: grid; gap: 0.8rem; p { margin: 0; } }
+.plastico { display: grid; gap: 0.9rem; max-width: 22rem; padding: 1rem 1.2rem; color: #fff; border-radius: 12px; background: linear-gradient(135deg, v.$color-noche, v.$color-primario);
+  .marca { font-weight: 700; justify-self: end; } .num { font-family: monospace; font-size: 1.25rem; letter-spacing: 0.08em; } .fila { display: flex; justify-content: space-between; font-size: 0.8rem; text-transform: uppercase; } }
+.campos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.85rem; }
+.campo { display: grid; gap: 0.3rem; min-width: 0; font-size: 0.88rem; font-weight: 600; input { width: 100%; min-width: 0; box-sizing: border-box; font-weight: 400; } }
+.ancho { grid-column: 1 / -1; }
+.instrucciones { margin: 0; padding-left: 1.2rem; display: grid; gap: 0.3rem; }
+.nota { font-size: 0.82rem; color: v.$color-texto-suave; }
+.enlace { justify-self: start; background: none; border: 0; padding: 0; font: inherit; font-size: 0.88rem; color: v.$color-primario; text-decoration: underline; cursor: pointer; }
+.pagar { padding-block: 0.85rem; font-weight: 600; width: 100%; }
+
+.metodo.despues.activo { border-color: #b26a00; background: #fff6e5; box-shadow: inset 3px 0 0 #b26a00; }

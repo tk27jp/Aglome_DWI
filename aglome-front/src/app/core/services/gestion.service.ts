@@ -7,11 +7,13 @@ import {
   Categoria,
   CategoriaRequest,
   CrearUsuarioRequest,
+  EdicionEntrega,
   EstadoPedido,
   Marca,
   MarcaRequest,
   MovimientoStock,
   Pagina,
+  DatosDespacho,
   Pedido,
   Perfil,
   Producto,
@@ -38,8 +40,42 @@ export class GestionService {
     return this.http.get<Pedido[]>(`${this.api}/pedidos`, { params: estado ? { estado } : {} });
   }
 
-  cambiarEstado(id: string, estado: EstadoPedido): Observable<Pedido> {
-    return this.http.patch<Pedido>(`${this.api}/pedidos/${id}/estado`, null, { params: { estado } });
+  /** La tienda confirma que el Yape, Plin o efectivo del pedido ya se recibió. */
+  verificarPago(id: string): Observable<Pedido> {
+    return this.http.patch<Pedido>(`${this.api}/pedidos/${id}/pago`, null);
+  }
+
+  /** Avisa al cliente (campana y correo) que le falta pagar. */
+  recordarPago(id: string): Observable<Pedido> {
+    return this.http.post<Pedido>(`${this.api}/pedidos/${id}/recordar-pago`, null);
+  }
+
+    /** Detiene el proceso del pedido: no avanza de estado hasta reanudarlo. */
+  pausarPedido(id: string, motivo: string): Observable<Pedido> {
+    return this.http.patch<Pedido>(`${this.api}/pedidos/${id}/pausa`, { motivo });
+  }
+
+  reanudarPedido(id: string): Observable<Pedido> {
+    return this.http.delete<Pedido>(`${this.api}/pedidos/${id}/pausa`);
+  }
+
+  /** Corrige datos de entrega de un pedido que aún no terminó. */
+  editarEntrega(id: string, datos: EdicionEntrega): Observable<Pedido> {
+    return this.http.put<Pedido>(`${this.api}/pedidos/${id}/entrega`, datos);
+  }
+
+  /** Fija o cambia la fecha de envío o entrega; el motivo explica un percance al cliente. */
+  programarEntrega(id: string, fecha: string, motivo: string): Observable<Pedido> {
+    return this.http.put<Pedido>(`${this.api}/pedidos/${id}/programacion`, { fecha, motivo });
+  }
+
+  /** Borra un pedido cancelado (solo administrador). */
+  eliminarPedido(id: string): Observable<void> {
+    return this.http.delete<void>(`${this.api}/pedidos/${id}`);
+  }
+
+  cambiarEstado(id: string, estado: EstadoPedido, datos?: DatosDespacho): Observable<Pedido> {
+    return this.http.patch<Pedido>(`${this.api}/pedidos/${id}/estado`, datos ?? {}, { params: { estado } });
   }
 
   movimientos(opciones: { tipo?: TipoMovimiento | ''; pagina: number; tamano: number }): Observable<Pagina<MovimientoStock>> {
