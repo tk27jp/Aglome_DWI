@@ -24,7 +24,8 @@ El repositorio contiene las dos partes del sistema:
 7. [Back-end en detalle](#back-end-en-detalle)
 8. [Front-end en detalle](#front-end-en-detalle)
 9. [Documentación y pruebas](#documentación-y-pruebas)
-10. [Problemas frecuentes](#problemas-frecuentes)
+10. [Despliegue](#despliegue)
+11. [Problemas frecuentes](#problemas-frecuentes)
 
 ---
 
@@ -428,6 +429,50 @@ cd aglome-front
 npm test          # Vitest
 npm run build     # compilación de producción en dist/
 ```
+
+---
+
+## Despliegue
+
+El back de Spring Boot **sirve también el front** de Angular, así que toda la tienda sale de **un solo servicio** (un contenedor) más una base PostgreSQL. El repositorio trae lo necesario: [`Dockerfile`](Dockerfile) (compila el front, lo copia al back y arma el JAR) y [`render.yaml`](render.yaml) (plantilla para Render).
+
+### Variables de entorno
+
+Ninguna clave va escrita en el código: se entregan por variables de entorno. Si no las defines, se usan los valores de desarrollo local.
+
+| Variable | Para qué sirve | Obligatoria en la nube |
+|---|---|---|
+| `DB_URL` **o** `DB_HOST`, `DB_PORT`, `DB_NAME` | Conexión a PostgreSQL (`DB_URL` tiene la forma `jdbc:postgresql://host:5432/base`) | Sí |
+| `DB_USUARIO`, `DB_CLAVE` | Usuario y contraseña de la base | Sí |
+| `JWT_SECRET` | Clave que firma los tokens (larga y aleatoria) | Sí |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Administrador inicial (cámbialo, no uses el de desarrollo) | Sí |
+| `URL_BASE`, `CORS_ORIGENES` | Dirección pública, p. ej. `https://aglome.onrender.com` (la usan los enlaces de los correos) | Sí |
+| `MAIL_USUARIO`, `MAIL_CLAVE` | Gmail remitente y su *contraseña de aplicación* de 16 caracteres | No (sin ellas los correos no se envían, los avisos dentro de la web sí) |
+| `PAGO_HORAS_LIMITE` | Horas para pagar un pedido «pagar después» (48 por defecto) | No |
+| `PORT` | Puerto del servidor (la plataforma lo define sola) | No |
+
+### Opción A · Render (nube, gratis para la demo)
+
+1. Sube el repositorio a GitHub (sin claves en `application.properties`).
+2. En [render.com](https://render.com): **New → Blueprint** y elige el repositorio. Render lee `render.yaml`, crea la base y el servicio.
+3. Cuando lo pida, completa `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `URL_BASE` y `CORS_ORIGENES` (y los de correo si quieres).
+4. Espera la compilación (varios minutos la primera vez). Al terminar, abre la dirección que te da Render.
+5. Para cargar el catálogo de ejemplo contra la nube: `cd aglome-front` y `API=https://TU-DIRECCION ADMIN_EMAIL=... ADMIN_PASSWORD=... npm run cargar-demo`.
+
+Límites del plan gratuito (según la [documentación de Render](https://render.com/docs/free)): el servicio se duerme tras 15 minutos sin visitas y tarda cerca de un minuto en despertar; la base gratuita **vence a los 30 días**; y **no se puede enviar correo por los puertos 25, 465 ni 587**, por lo que Gmail no funcionará ahí (los avisos de la campana sí). Para una presentación conviene despertar el servicio unos minutos antes.
+
+### Opción B · Docker en tu computadora
+
+```bash
+docker build -t aglome .
+docker run -p 8080:8080 \
+  -e DB_URL=jdbc:postgresql://host.docker.internal:5432/aglome_spring_db \
+  -e DB_USUARIO=postgres -e DB_CLAVE=tu_clave aglome
+```
+
+### Opción C · Servidor propio (VPS)
+
+Instala JDK 21 y PostgreSQL, ejecuta `npm run build:back` y `./mvnw -DskipTests package`, y lanza `java -jar target/*.jar` con las variables de arriba. Un servidor web (Nginx) puede ir delante como proxy con HTTPS.
 
 ---
 
