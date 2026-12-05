@@ -33,6 +33,8 @@ class PedidoTransaccionTest {
     @Autowired private PedidoRepository pedidoRepository;
     @Autowired private DetallePedidoRepository detallePedidoRepository;
     @Autowired private MovimientoStockRepository movimientoStockRepository;
+    @Autowired private PedidoEventoRepository pedidoEventoRepository;
+    @Autowired private NotificacionRepository notificacionRepository;
 
     // Se simula este service para poder forzar un fallo en el último paso de la compra
     @MockitoBean private CarritoService carritoService;
@@ -81,6 +83,8 @@ class PedidoTransaccionTest {
     void limpiarDatos() {
         movimientoStockRepository.deleteAll();   // primero: referencia a variante
         detallePedidoRepository.deleteAll();
+        pedidoEventoRepository.deleteAll();      // referencia a pedido
+        notificacionRepository.deleteAll();      // referencia a usuario
         pedidoRepository.deleteAll();
         carritoItemRepository.deleteAll();
         carritoRepository.deleteAll();

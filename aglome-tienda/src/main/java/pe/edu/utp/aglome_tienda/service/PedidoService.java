@@ -156,7 +156,7 @@ public class PedidoService {
     private static final DateTimeFormatter FECHA_AVISO = DateTimeFormatter.ofPattern("dd/MM HH:mm");
 
     private static String codigoCorto(UUID id) {
-        return id.toString().substring(0, 8).toUpperCase();
+        return id == null ? "" : id.toString().substring(0, 8).toUpperCase();
     }
 
     /** Tarifa fija de la movilidad de la tienda (domicilio y contraentrega). */
