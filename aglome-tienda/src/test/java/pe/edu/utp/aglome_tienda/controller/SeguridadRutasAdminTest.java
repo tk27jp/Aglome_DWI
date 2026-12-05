@@ -96,6 +96,13 @@ class SeguridadRutasAdminTest {
                 new Ruta(HttpMethod.GET, "/api/admin/pedidos", true),
                 new Ruta(HttpMethod.GET, "/api/admin/pedidos/" + UUID_EJEMPLO, true),
                 new Ruta(HttpMethod.PATCH, "/api/admin/pedidos/" + UUID_EJEMPLO + "/estado", true),
+                new Ruta(HttpMethod.PATCH, "/api/admin/pedidos/" + UUID_EJEMPLO + "/pago", true),
+                new Ruta(HttpMethod.POST, "/api/admin/pedidos/" + UUID_EJEMPLO + "/recordar-pago", true),
+                new Ruta(HttpMethod.PATCH, "/api/admin/pedidos/" + UUID_EJEMPLO + "/pausa", true),
+                new Ruta(HttpMethod.DELETE, "/api/admin/pedidos/" + UUID_EJEMPLO + "/pausa", true),
+                new Ruta(HttpMethod.PUT, "/api/admin/pedidos/" + UUID_EJEMPLO + "/entrega", true),
+                new Ruta(HttpMethod.PUT, "/api/admin/pedidos/" + UUID_EJEMPLO + "/programacion", true),
+                new Ruta(HttpMethod.DELETE, "/api/admin/pedidos/" + UUID_EJEMPLO, false), // solo ADMIN (@PreAuthorize)
                 new Ruta(HttpMethod.GET, "/api/admin/stock/movimientos", true),
                 new Ruta(HttpMethod.POST, "/api/admin/stock/ajustes", true));
     }
