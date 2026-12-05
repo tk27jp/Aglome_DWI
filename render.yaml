@@ -1,0 +1,41 @@
+# Plantilla de despliegue para Render (https://render.com): web (Docker) + base PostgreSQL.
+# Pasos: sube el repositorio a GitHub → en Render: New → Blueprint → elige el repositorio.
+# Las variables marcadas "sync: false" te las pide Render al crear el servicio (no se guardan en el repositorio).
+databases:
+  - name: aglome-db
+    databaseName: aglome
+    plan: free
+
+services:
+  - type: web
+    name: aglome
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    envVars:
+      - key: DB_HOST
+        fromDatabase: { name: aglome-db, property: host }
+      - key: DB_PORT
+        fromDatabase: { name: aglome-db, property: port }
+      - key: DB_NAME
+        fromDatabase: { name: aglome-db, property: database }
+      - key: DB_USUARIO
+        fromDatabase: { name: aglome-db, property: user }
+      - key: DB_CLAVE
+        fromDatabase: { name: aglome-db, property: password }
+      - key: JWT_SECRET
+        generateValue: true
+      - key: SHOW_SQL
+        value: "false"
+      - key: ADMIN_EMAIL        # correo del administrador inicial
+        sync: false
+      - key: ADMIN_PASSWORD     # contraseña del administrador inicial (elige una fuerte)
+        sync: false
+      - key: URL_BASE           # dirección pública, p. ej. https://aglome.onrender.com
+        sync: false
+      - key: CORS_ORIGENES      # la misma dirección pública
+        sync: false
+      - key: MAIL_USUARIO       # opcional: Gmail remitente
+        sync: false
+      - key: MAIL_CLAVE         # opcional: contraseña de aplicación de Gmail
+        sync: false
